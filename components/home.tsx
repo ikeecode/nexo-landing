@@ -6,7 +6,8 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { useLanding } from "@/components/landing-provider";
 import { NotifyForm } from "@/components/notify-form";
 import { detectCrisis } from "@/lib/crisis";
-import { buildFilm, FILM_BEATS, flyPast, SCREENS_PER_BEAT } from "@/lib/film";
+import { beatTop, buildFilm, FILM_BEATS, FILM_STOPS, flyPast, SCREENS_PER_BEAT } from "@/lib/film";
+import { onLand, partTop, restOnStops, stopGlide, travel } from "@/lib/travel";
 import "./home.css";
 
 const CELL = "M36 181C22 96 112 27 194 44C260 58 292 19 357 61C432 109 466 170 426 244C393 302 366 351 289 355C206 359 163 387 99 330C48 283 46 242 36 181Z";
@@ -79,7 +80,13 @@ export function Home() {
       const lean = (x: number) => gsap.to(duo, { x: x * 40, rotation: x * 5, duration: 0.9, ease: "power3.out", overwrite: "auto" });
       const point = (event: PointerEvent) => { if (scrollY < innerHeight / 3 && event.pointerType === "mouse") lean(event.clientX / innerWidth - 0.5); };
       addEventListener("pointermove", point);
-      cleanup = () => { removeEventListener("pointermove", point); context.revert(); };
+      const rest = restOnStops(() => FILM_STOPS.map(beat => beatTop(root, beat)));
+      // After a jump the film is already there: no catching up in front of the visitor.
+      // The film has just given the page its real length: a direct link still opens on its part.
+      const part = location.hash && document.getElementById(location.hash.slice(1));
+      if (part && !arrived.current) { arrived.current = true; scrollTo({ top: partTop(part), behavior: "instant" }); }
+      const landed = onLand(() => { ScrollTrigger.update(); ScrollTrigger.getAll().forEach(trigger => trigger.getTween()?.progress(1)); });
+      cleanup = () => { removeEventListener("pointermove", point); rest(); landed(); context.revert(); };
     };
     const configure = () => {
       cleanup(); cleanup = () => {};
@@ -107,7 +114,7 @@ export function Home() {
           trigger: film.current, start: "top top", end: () => `+=${beat() * 2.7}`, scrub: 0.7, invalidateOnRefresh: true,
           onUpdate: self => {
             // Distress never flies away: stay on the words, and offer people.
-            if (self.progress > 0.03 && self.direction > 0 && detectCrisis(wordsRef.current)) { scrollTo({ top: 0, behavior: "instant" }); openHelp(); }
+            if (self.progress > 0.03 && self.direction > 0 && detectCrisis(wordsRef.current)) { stopGlide(); scrollTo({ top: 0, behavior: "instant" }); openHelp(); }
           },
           onLeave: () => { if (wordsRef.current && !detectCrisis(wordsRef.current)) setWords(""); },
         } });
@@ -124,7 +131,7 @@ export function Home() {
 
   function letGo() {
     if (detectCrisis(words)) { openHelp(); return; }
-    scrollTo({ top: innerHeight * SCREENS_PER_BEAT * 5.6, behavior: "smooth" });
+    travel(beatTop(film.current!, 5.95));
   }
 
   return <main className="home">
@@ -188,7 +195,7 @@ export function Home() {
       <div>
         <p>{t("Nexo se prépare. Une IA qui t’écoute et t’accompagne, sans se substituer à un professionnel de santé.", "Nexo is on its way. An AI that listens and keeps you company, without replacing a health professional.")}</p>
         <NotifyForm locale={locale} />
-        <p className="home-more"><Link href="/experience">{t("Essayer la démo", "Try the demo")}</Link><Link href="/decouvrir">{t("En savoir plus sur Nexo", "More about Nexo")}</Link><Link href="/confidentialite">{t("Tes données", "Your data")}</Link></p>
+        <p className="home-more"><Link href="/experience">{t("Essayer Nexo", "Try Nexo")}</Link><Link href="/decouvrir">{t("En savoir plus sur Nexo", "More about Nexo")}</Link><Link href="/confidentialite">{t("Tes données", "Your data")}</Link></p>
       </div>
     </section>
   </main>;

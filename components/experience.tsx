@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ArrowRight, CornerDownLeft, Heart, Play, Sparkles, UserRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { useLanding } from "@/components/landing-provider";
 import { BoardChip, WordBoard } from "@/components/word-board";
 import { SignupForm } from "@/components/signup-form";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { introductionVideo } from "@/lib/landing-api";
+import { reveal } from "@/lib/travel";
 import { IntroductionVideo } from "@/components/introduction-video";
 const DemoActivities = dynamic(() => import("@/components/demo-activities").then(m => m.DemoActivities), { loading: () => <Skeleton className="h-96 w-full rounded-3xl" /> });
 import { adjacentExperienceStep, experienceSteps, type ExperienceStep } from "@/lib/experience-flow";
@@ -75,10 +76,13 @@ export function Experience() {
     return () => clearTimeout(timer);
   }, [leaving]);
   const go = useCallback((next: ExperienceStep) => {
-    clearStage();
-    setStep(next);
-    setLeaving(false);
-    if (next !== "video") setLoadVideo(false);
+    // One step melts into the next instead of being swapped.
+    reveal(() => flushSync(() => {
+      clearStage();
+      setStep(next);
+      setLeaving(false);
+      if (next !== "video") setLoadVideo(false);
+    }));
   }, [clearStage]);
   useEffect(() => {
     const navigate = (event: KeyboardEvent) => {

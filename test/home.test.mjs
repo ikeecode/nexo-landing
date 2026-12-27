@@ -14,8 +14,8 @@ for (const phrase of ["", "je suis fatigué de faire semblant", "j’ai un parti
   test(`ordinary words stay ordinary: ${phrase || "(empty)"}`, () => assert.equal(detectCrisis(phrase), false));
 }
 test("distress is checked before any words are allowed to fade", () => {
-  assert.match(home, /if \(detectCrisis\(words\)\) \{ openHelp\(\); return; \}\s*scrollTo/);
-  assert.match(home, /detectCrisis\(wordsRef\.current\)\) \{ scrollTo\(\{ top: 0[^}]+\}\); openHelp\(\); \}/);
+  assert.match(home, /if \(detectCrisis\(words\)\) \{ openHelp\(\); return; \}\s*travel\(/);
+  assert.match(home, /detectCrisis\(wordsRef\.current\)\) \{ stopGlide\(\); scrollTo\(\{ top: 0[^}]+\}\); openHelp\(\); \}/);
   const provider = read("../components/landing-provider.tsx");
   assert.match(provider, /if \(detectCrisis\(text\)\) \{ openHelp\(\); return "refused"; \}/);
   assert.ok(provider.indexOf("detectCrisis(text)") < provider.indexOf("keepWords([...wordsRef.current"));

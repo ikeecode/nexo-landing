@@ -81,7 +81,7 @@
 
 @layer base {
   * { @apply border-border; }
-  html { scroll-behavior: smooth; scroll-padding-top: 8rem; }
+  html { scroll-padding-top: 8rem; }
   body { @apply bg-background text-foreground; }
   ::selection { @apply bg-sky text-navy; }
   :focus-visible { outline: 3px solid var(--ring); outline-offset: 5px; }
@@ -880,7 +880,6 @@ html:has([data-relaxation-ui], [data-breathing-ui]), body:has([data-relaxation-u
   .avatar-portal-echo { display: none; }
   .entrance-atmosphere, .entrance-motion-control { display: none; }
   .mood-input::placeholder { opacity: 1; transition: none; }
-  html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 /* The longest spoken line stays clear of the controls on the smallest phones. */

@@ -44,7 +44,7 @@ const { DiscoveryNavigation } = load("../components/discovery-navigation.tsx", {
 test("discovery has one shared header instead of two stacked navigation bars", () => {
   const provider = read("../components/landing-provider.tsx");
   assert.match(provider, /isDiscovery && <DiscoveryNavigation locale=\{locale\}/);
-  assert.match(provider, /!isMinimalPage && !isDiscovery && <nav/);
+  assert.match(provider, /!isDiscovery && <nav aria-label=\{t\("Navigation principale"/);
   assert.doesNotMatch(render(Discovery, "fr"), /<header/);
   for (const locale of ["fr", "en"]) {
     const html = render(DiscoveryNavigation, locale);

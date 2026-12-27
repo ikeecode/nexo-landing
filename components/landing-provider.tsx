@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, Compass, House, Sparkles } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DiscoveryNavigation } from "@/components/discovery-navigation";
 import { DoorTransitionScope } from "@/components/door-transition";
@@ -13,7 +13,9 @@ import { NexoVoice } from "@/components/nexo-voice";
 import { BoardDialog } from "@/components/word-board";
 import { detectCrisis } from "@/lib/crisis";
 import type { ExperienceStep } from "@/lib/experience-flow";
-import { activityToggle, pagePath, scrollPage, waitFor, type ActionReason, type NexoAction } from "@/lib/nexo-actions";
+import { activityToggle, pagePath, waitFor, type ActionReason, type NexoAction } from "@/lib/nexo-actions";
+import { beatTop, FILM_CHAPTERS } from "@/lib/film";
+import { goToHash, partTop, reveal, scrollPage, stopGlide, travel, type Chapter, type Point } from "@/lib/travel";
 import { downloadQuilt, MAX_WORD_LENGTH, MAX_WORDS, type Word } from "@/lib/quilt";
 import { apiRequest, configSchema, defaultConfig, postJson, type LandingConfig, type Locale } from "@/lib/landing-api";
 import { CONSENT_KEY, SESSION_KEY, clearStats, createSerialQueue, enteredDoor, eventPayload, grantConsent, readConsent, sessionId, withStatsLock, type Consent } from "@/lib/analytics";
@@ -24,6 +26,8 @@ type BoardContext = {
   words: readonly Word[]; boardSalt: number; addWord: (text: string) => ActionReason; removeWord: (id: number) => void; shuffleBoard: () => void; openBoard: () => void; downloadBoard: () => Promise<boolean>;
   voiceCall: number; openVoice: () => void; /** Where the voice plays when the Demo step has it on stage. */ voiceStage: HTMLElement | null; setVoiceStage: (node: HTMLElement | null) => void; stage: ExperienceStep | null; onStage: (step: ExperienceStep | null) => void; stageRequest: StageRequest | null; clearStage: () => void; act: (action: NexoAction) => Promise<ActionReason>;
 };
+import "./travel.css";
+
 const Context = createContext<LandingContext | null>(null);
 export function useLanding() { const context = useContext(Context); if (!context) throw new Error("Missing landing context"); return context; }
 
@@ -199,10 +203,50 @@ export function LandingProvider({ children }: { children: React.ReactNode }) {
   /** In the Demo step the voice is an activity among the others; elsewhere it opens over the page. */
   const openVoice = useCallback(() => { if (stage === "demo") showStage("demo", "voice"); else setVoiceCall(value => value + 1); }, [showStage, stage]);
   const clearStage = useCallback(() => setStageRequest(null), []);
+  // Every page opens the same way, from the point that was touched.
+  const arrived = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => { arrived.current?.(); arrived.current = null; }, [pathname]);
+  const visit = useCallback((href: string, point: Point = { x: innerWidth / 2, y: innerHeight / 2 }) => {
+    if (new URL(href, location.href).pathname === location.pathname) { router.push(href); return; }
+    stopGlide();
+    reveal(() => new Promise<void>(resolve => {
+      const timer = setTimeout(resolve, 1500); // A slow network never holds the screen.
+      arrived.current = () => { clearTimeout(timer); resolve(); };
+      router.push(href);
+    }), point);
+  }, [router]);
+  useEffect(() => {
+    const follow = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+      if (!link || link.target && link.target !== "_self" || link.hasAttribute("download") || link.hasAttribute("data-door") || link.origin !== location.origin) return;
+      const box = link.getBoundingClientRect();
+      const point = event.detail ? { x: event.clientX, y: event.clientY } : { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      if (link.pathname !== location.pathname) { event.preventDefault(); visit(link.pathname + link.search + link.hash, point); }
+      else if (link.hash) { if (goToHash(link.hash, point)) event.preventDefault(); }
+      else if (scrollY > 1) { event.preventDefault(); travel(0, point); }
+    };
+    document.addEventListener("click", follow, true);
+    return () => document.removeEventListener("click", follow, true);
+  }, [visit]);
+  const chapters = useMemo<Chapter[]>(() => {
+    const t = (fr: string, en: string) => locale === "fr" ? fr : en;
+    const section = (id: string, label: string): Chapter => ({ label, top: () => {
+      const target = document.getElementById(id);
+      return target ? partTop(target) : 0;
+    } });
+    if (pathname === "/") return [...FILM_CHAPTERS.map(chapter => ({ label: chapter[locale], top: () => {
+      const film = document.querySelector<HTMLElement>(".film");
+      if (film?.hasAttribute("data-live")) return beatTop(film, chapter.beat);
+      return film?.querySelector<HTMLElement>(`[data-scene="${chapter.scene}"]`)?.offsetTop ?? 0;
+    } })), section("prevenir", t("Rester en lien", "Stay in touch"))];
+    if (pathname === "/decouvrir") return [section("accueil", t("Accueil", "Top")), section("possibilites", t("Le projet", "About Nexo")), section("parcours", t("La suite", "What’s next")), section("faq", "FAQ"), section("inscription", t("M’inscrire", "Join the list"))];
+    return [];
+  }, [pathname, locale]);
   /** Everything Nexo's voice may do here. No form is sent, nothing typed is read, the board is never emptied. */
   const act = useCallback(async (action: NexoAction): Promise<ActionReason> => {
     switch (action.name) {
-      case "go_to": setBoard(false); setStageRequest(null); router.push(pagePath[action.args.page]); return "done";
+      case "go_to": setBoard(false); setStageRequest(null); visit(pagePath[action.args.page]); return "done";
       case "show_step": showStage(action.args.step); return "done";
       case "open_activity":
         if (action.args.activity === "chat" && !config.demo_enabled) return "unavailable";
@@ -245,7 +289,7 @@ export function LandingProvider({ children }: { children: React.ReactNode }) {
       case "open_help": openHelp(); return "done";
       case "end_conversation": return "done";
     }
-  }, [addWord, config.demo_enabled, downloadBoard, openHelp, removeWord, router, showStage, shuffleBoard]);
+  }, [addWord, config.demo_enabled, downloadBoard, openHelp, removeWord, showStage, shuffleBoard, visit]);
 
   return <Context.Provider value={{ locale, config, configFailed, openSettings, openHelp, experienceNavigationTarget, voiceNoticeTarget, words, boardSalt, addWord, removeWord, shuffleBoard, openBoard, downloadBoard, voiceCall, openVoice, voiceStage, setVoiceStage, stage, onStage, stageRequest, clearStage, act }}>
     <DoorTransitionScope locale={locale}>
@@ -255,9 +299,9 @@ export function LandingProvider({ children }: { children: React.ReactNode }) {
       <div className={`mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 ${isDiscovery ? "py-3" : "py-5"} sm:px-10`}>
         <Link href="/" className="mobile-brand flex items-center gap-3 text-3xl font-semibold tracking-[-0.08em] text-navy" aria-label={t("Nexo, accueil", "Nexo, home")}>{!isEntrance && <ArrowLeft aria-hidden="true" className="size-5 md:hidden" />}<span>nexo<span className="text-ring">.</span></span></Link>
         {isDiscovery && <DiscoveryNavigation locale={locale} />}
-        {!isMinimalPage && !isDiscovery && <nav aria-label={t("Les deux portes", "Two ways in")} className="flex items-center gap-5 text-xs text-navy sm:text-sm">
+        {!isDiscovery && <nav aria-label={t("Navigation principale", "Main navigation")} className="flex items-center gap-5 text-xs text-navy sm:text-sm">
           <Link href="/decouvrir" aria-current={pathname === "/decouvrir" ? "page" : undefined} className="py-2 aria-[current=page]:underline underline-offset-4">{t("Découvrir", "Discover")}</Link>
-          <Link href="/experience" aria-current={pathname === "/experience" ? "page" : undefined} className="py-2 aria-[current=page]:underline underline-offset-4">{t("Ressentir", "Experience")}</Link>
+          <Link href="/experience" aria-current={pathname === "/experience" ? "page" : undefined} className="py-2 aria-[current=page]:underline underline-offset-4">{t("Essayer Nexo", "Try Nexo")}</Link>
         </nav>}
         <div className="flex items-center gap-4 sm:gap-6">
         <button type="button" className="help-open" onClick={openHelp}>{t("Aide", "Help")}</button>
@@ -286,15 +330,15 @@ export function LandingProvider({ children }: { children: React.ReactNode }) {
         <div ref={setExperienceNavigationTarget} className="flex justify-end sm:col-start-2 xl:col-start-3" />
       </>}
     </footer>
-    <DotScrollbar />
+    <DotScrollbar chapters={chapters} />
     <BoardDialog open={board} onClose={() => setBoard(false)} />
     {config.agent_enabled && <NexoVoice />}
     <HelpSheet locale={locale} open={help} onClose={() => setHelp(false)} />
-    {!isEntrance && pathname !== "/experience" && <nav className="mobile-app-nav hidden" aria-label={t("Navigation mobile", "Mobile navigation")}>
+    {pathname !== "/experience" && <nav className="mobile-app-nav hidden" aria-label={t("Navigation mobile", "Mobile navigation")}>
       {[
         { href: "/", label: t("Accueil", "Home"), icon: House },
         { href: "/decouvrir", label: t("Découvrir", "Discover"), icon: Compass },
-        { href: "/experience", label: t("Mon instant", "My moment"), icon: Sparkles },
+        { href: "/experience", label: t("Essayer Nexo", "Try Nexo"), icon: Sparkles },
       ].map(({ href, label, icon: Icon }) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}><Icon aria-hidden="true" className="size-5" /><span>{label}</span></Link>)}
     </nav>}
     </div>

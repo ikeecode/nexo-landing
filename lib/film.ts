@@ -4,6 +4,20 @@ import { entranceLetterFlight } from "@/lib/entrance-motion";
 // The home is one fixed stage. Scroll is time: 1 unit = one beat, FILM_BEATS in total.
 export const FILM_BEATS = 25;
 export const SCREENS_PER_BEAT = 0.42;
+/** The beats where the picture is complete. Scrolling comes to rest there, never between two scenes. */
+export const FILM_STOPS = [0, 5.95, 6.88, 9.95, 12.15, 14.7, 17.3, 18.8, 20.2, 21.62, FILM_BEATS];
+export const FILM_CHAPTERS = [
+  { beat: 0, scene: "doors", fr: "Accueil", en: "Home" },
+  { beat: 5.95, scene: "sky", fr: "Respirer", en: "Breathe" },
+  { beat: 12.15, scene: "weight", fr: "Un pas après l’autre", en: "One step at a time" },
+  { beat: 17.3, scene: "night", fr: "La nuit", en: "At night" },
+  { beat: 18.8, scene: "where", fr: "Tes mots", en: "Your words" },
+  { beat: FILM_BEATS, scene: "morning", fr: "Revenir", en: "Come back" },
+] as const;
+/** Where a beat sits on the page, whatever the browser bars are doing. */
+export function beatTop(film: HTMLElement, beat: number) {
+  return film.offsetTop + (film.offsetHeight - innerHeight) * beat / FILM_BEATS;
+}
 type G = typeof Gsap;
 
 /** Layout position inside the stage, ignoring every transform GSAP has applied. */

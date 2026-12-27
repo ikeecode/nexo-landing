@@ -52,11 +52,3 @@ export async function waitFor<T>(find: () => T | null, milliseconds = 4000): Pro
     await new Promise(resolve => setTimeout(resolve, 80));
   }
 }
-
-export function scrollPage(direction: "down" | "up" | "top" | "bottom"): boolean {
-  const room = document.documentElement.scrollHeight - innerHeight;
-  if (room < 8) return false;
-  const top = direction === "top" ? 0 : direction === "bottom" ? room : scrollY + innerHeight * (direction === "down" ? 0.85 : -0.85);
-  scrollTo({ top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  return true;
-}
