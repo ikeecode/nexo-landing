@@ -12,14 +12,14 @@ import "./breathing.css";
 const lengths = [1, 3, 5] as const;
 const copy = {
   fr: {
-    title: "Respirer les yeux fermés", ready: ["Ferme", "les yeux."], settling: ["Ferme", "les yeux."], inhale: ["Inspire", "doucement."], exhale: ["Expire", "doucement."], complete: ["Un peu", "de calme."],
-    idle: "Ma voix te guide. Tu n’as rien à regarder.", settle: "Je suis là.", soundless: "Le son n’a pas démarré. Suis Ciel des yeux.", duration: "Durée", minutes: "min", soundOn: "Remettre la voix", soundOff: "Couper la voix", stopped: "La pause est arrêtée.", done: "C’est fini. Ouvre les yeux quand tu veux.", gentle: "Sans forcer.",
+    title: "Respirer les yeux fermés", ready: ["Ferme", "les yeux."], settling: ["Ferme", "les yeux."], inhale: ["Inspire", "doucement."], exhale: ["Expire", "doucement."], complete: ["Un moment", "pour souffler."],
+    idle: "Écoute ma voix. Tu peux fermer les yeux si tu le souhaites.", settle: "Prends ton temps.", soundless: "Le son n’a pas démarré. Suis Ciel des yeux.", duration: "Durée", minutes: "min", soundOn: "Remettre la voix", soundOff: "Couper la voix", stopped: "La pause est arrêtée.", done: "C’est terminé. Prends le temps de revenir, quand tu veux.", gentle: "À ton rythme. Sans te forcer.",
     start: "Commencer", stop: "Arrêter", restart: "Recommencer", remaining: "Temps restant", info: "À propos de cette respiration", close: "Fermer les informations",
     notice: "Inspire doucement 4 secondes, puis expire 6 secondes, sans retenir ton souffle. Ce guide est une invitation, pas un objectif : garde ton rythme naturel et arrête si tu ressens une gêne. La voix est celle de Nexo, une voix de synthèse enregistrée à l’avance : pas de micro, rien n’est envoyé. L’écran reste allumé ; la séance s’arrête si tu quittes cet onglet ou verrouilles ton téléphone.",
   },
   en: {
-    title: "Breathing with your eyes closed", ready: ["Close", "your eyes."], settling: ["Close", "your eyes."], inhale: ["Breathe in", "gently."], exhale: ["Breathe out", "gently."], complete: ["A little", "calm."],
-    idle: "My voice guides you. Nothing to look at.", settle: "I’m right here.", soundless: "The sound did not start. Follow Ciel instead.", duration: "Length", minutes: "min", soundOn: "Turn the voice on", soundOff: "Turn the voice off", stopped: "Your pause has stopped.", done: "All done. Open your eyes whenever you like.", gentle: "No need to force it.",
+    title: "Breathing with your eyes closed", ready: ["Close", "your eyes."], settling: ["Close", "your eyes."], inhale: ["Breathe in", "gently."], exhale: ["Breathe out", "gently."], complete: ["A moment", "to breathe."],
+    idle: "Listen to my voice. You can close your eyes if you wish.", settle: "Take your time.", soundless: "The sound did not start. Follow Ciel instead.", duration: "Length", minutes: "min", soundOn: "Turn the voice on", soundOff: "Turn the voice off", stopped: "Your pause has stopped.", done: "It’s over. Take your time coming back, whenever you like.", gentle: "At your own pace. No need to force it.",
     start: "Begin", stop: "Stop", restart: "Start again", remaining: "Time remaining", info: "About this breathing guide", close: "Close information",
     notice: "Breathe in gently for 4 seconds, then out for 6 seconds, without holding your breath. This guide is an invitation, not a goal: keep your natural rhythm and stop if you feel uncomfortable. The voice is Nexo’s, a synthetic voice recorded in advance: no microphone, nothing is sent. The screen stays on; the session stops if you leave this tab or lock your phone.",
   },

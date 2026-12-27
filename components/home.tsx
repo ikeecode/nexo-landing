@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useLanding } from "@/components/landing-provider";
 import { NotifyForm } from "@/components/notify-form";
 import { detectCrisis } from "@/lib/crisis";
@@ -17,6 +17,21 @@ const useBrowserLayout = typeof window === "undefined" ? useEffect : useLayoutEf
 /** Letters for the eye, one intact sentence for assistive technology. */
 function Letters({ text, entrance = false }: { text: string; entrance?: boolean }) {
   return <><span className="sr-only">{text}</span><span aria-hidden="true">{text.split(/(\s+)/).map((word, index) => /^\s*$/.test(word) ? word : <span key={index} className="film-word">{Array.from(word).map((letter, position) => <span key={position} className="film-letter">{entrance ? <span className="film-arrive">{letter}</span> : letter}</span>)}</span>)}</span></>;
+}
+const localTime = () => { const now = new Date(); return [now.getHours(), now.getMinutes()].map(part => String(part).padStart(2, "0")).join(":"); };
+/** Wakes on each new minute, and when a sleeping tab comes back. */
+function onMinute(notify: () => void) {
+  let timer: ReturnType<typeof setTimeout>;
+  const arm = () => { timer = setTimeout(() => { notify(); arm(); }, 60_050 - Date.now() % 60_000); };
+  const wake = () => { if (!document.hidden) { clearTimeout(timer); notify(); arm(); } };
+  arm();
+  document.addEventListener("visibilitychange", wake);
+  return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", wake); };
+}
+/** The visitor's own time, whatever it is. Always five characters, so the film keeps its letters. */
+function Clock() {
+  const time = useSyncExternalStore(onMinute, localTime, () => "03:12");
+  return <p className="film-clock"><time className="sr-only">{time}</time><span aria-hidden="true"><span className="film-word">{Array.from(time).map((digit, position) => <span key={position} className="film-letter"><span key={digit} className="film-digit">{digit}</span></span>)}</span></span></p>;
 }
 function Units({ text }: { text: string }) {
   return <>{text.split(" ").map((word, index) => <span key={index}><span className="film-unit">{word}</span> </span>)}</>;
@@ -39,7 +54,7 @@ export function Home() {
   const stage = useRef<HTMLDivElement>(null);
   const arrived = useRef(false);
   const wordsRef = useRef("");
-  const headline = words || t("Tu peux ne rien dire.", "You can say nothing.");
+  const headline = words || t("Tu n’as pas à trouver les mots.", "You don’t have to find the words.");
 
   // The film. Without JavaScript or with reduced motion, the same scenes read as a still page.
   useBrowserLayout(() => {
@@ -85,8 +100,8 @@ export function Home() {
       if (disposed) return;
       gsap.registerPlugin(ScrollTrigger);
       const context = gsap.context(() => {
-        const letters = gsap.utils.toArray<HTMLElement>(".film-title .film-letter");
-        const targets = letters.length > 40 ? gsap.utils.toArray<HTMLElement>(".film-title .film-word") : letters;
+        const letters = gsap.utils.toArray<HTMLElement>('[data-scene="doors"] .film-letter');
+        const targets = letters.length > 40 ? gsap.utils.toArray<HTMLElement>('[data-scene="doors"] .film-word') : letters;
         const beat = () => innerHeight * SCREENS_PER_BEAT;
         const reel = gsap.timeline({ scrollTrigger: {
           trigger: film.current, start: "top top", end: () => `+=${beat() * 2.7}`, scrub: 0.7, invalidateOnRefresh: true,
@@ -122,7 +137,7 @@ export function Home() {
               onChange={event => setWords(event.target.value.replace(/\n/g, " "))}
               onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.blur(); letGo(); } }} />
           </div>
-          <div className="film-hint" id="film-hint"><p>{words ? t("Fais défiler. Rien n’est envoyé, rien n’est gardé.", "Scroll. Nothing is sent, nothing is kept.") : t("Ou écris par-dessus.", "Or write over it.")}</p></div>
+          <div className="film-hint" id="film-hint"><p>{words ? t("Fais défiler. Rien n’est envoyé, rien n’est conservé.", "Scroll. Nothing is sent, nothing is kept.") : t("Tu peux aussi écrire, simplement.", "You can also just write.")}</p></div>
         </section>
 
         <World name="sky" />
@@ -132,34 +147,35 @@ export function Home() {
           <svg className="film-aura" viewBox="0 0 480 400" aria-hidden="true"><path d={AURA} /></svg>
           <p className="film-breath" data-breath="in" data-wide={locale === "en"}><Letters text={t("Inspire", "Breathe in")} /></p>
           <p className="film-breath" data-breath="out" data-wide={locale === "en"}><Letters text={t("Expire", "Breathe out")} /></p>
+          <p className="film-caption film-pace">{t("Prends ton temps.", "Take your time.")}</p>
           <Actor name="drift" poses={["noir-celebrate"]} />
           <Actor name="ciel" poses={[...reel("fall"), "ciel-inhale", "ciel-exhale", "ciel-celebrate"]} cover="ciel-inhale" wide />
         </section>
         <section data-scene="weight" className="film-scene">
           <Actor name="noir" poses={["noir-rest", "noir-listen", "noir-think", "noir-exhale", "noir-celebrate"]} cover="noir-celebrate" />
           <p className="film-orders">{[t("Sois fort", "Be strong"), t("Dépêche-toi", "Hurry up"), t("Souris", "Smile")].map(order => <span key={order}><del data-order="">{order}<i aria-hidden="true" /></del> </span>)}</p>
-          <p className="film-relief"><Units text={t("Rien à réussir.", "Nothing to win.")} /></p>
+          <p className="film-relief"><Units text={t("Un pas après l’autre.", "One step at a time.")} /></p>
         </section>
 
         <World name="night" />
         <section data-scene="night" className="film-scene">
           {Array.from({ length: 14 }, (_, star) => <span key={star} className="film-star" aria-hidden="true" style={{ left: `${Math.round(star * 61.8 + 5) % 92 + 3}%`, top: `${(star * star * 13 + star * 7) % 32 + 28}%` }} />)}
-          <p className="film-clock"><Letters text="03:12" /></p>
-          <p className="film-here"><Units text={t("Je suis là.", "I’m here.")} /></p>
+          <Clock />
+          <p className="film-here"><Units text={t("Je suis là, si tu en as envie.", "I’m here, if you feel like it.")} /></p>
           <div className="film-pair"><Actor name="friend" poses={["noir-rest", "noir-listen", "noir-sleep"]} cover="noir-sleep" /><Actor name="awake" poses={["ciel-rest", "ciel-think", "ciel-listen", "ciel-sleep"]} cover="ciel-sleep" /></div>
         </section>
         <section data-scene="where" className="film-scene" aria-label={t("Où vont tes mots", "Where your words go")}>
           <Actor name="keeper" poses={["ciel-listen", "ciel-rest", "ciel-think", "ciel-celebrate", "ciel-speak", "ciel-welcome"]} />
           {[
-            t("Ici, ils s’effacent.", "Here, they fade."),
+            t("Ici, tes mots ne restent pas.", "Here, your words don’t stay."),
             t("Ton journal reste sur ton appareil.", "Your journal stays on your device."),
-            t("En conversation, une IA les lit en ligne.", "In a conversation, an online AI reads them."),
-          ].map((caption, index) => <div key={index} data-where={index}><p className="film-words"><Letters text={t("Tes mots", "Your words")} /></p><p className="film-caption">{caption}</p></div>)}
+            t("En conversation, Nexo traite tes messages en ligne.", "In a conversation, Nexo processes your messages online."),
+          ].map((caption, index) => <div key={index} data-where={index}><p className="film-words"><Letters text={t("Ce que tu as envie de dire.", "Whatever you feel like saying.")} /></p><p className="film-caption">{caption}</p></div>)}
         </section>
 
         <World name="paper" />
         <section data-scene="morning" className="film-scene">
-          <p className="film-title film-return"><Letters text={t("On est là.", "We’re here.")} /></p>
+          <p className="film-title film-return"><Letters text={t("Un espace où tu peux revenir.", "A place you can come back to.")} /></p>
           <Actor name="hug" poses={reel("hug")} cover="hug-8" wide />
         </section>
         <a href="#prevenir" className="film-skip">{t("Passer", "Skip")}</a>
@@ -167,10 +183,10 @@ export function Home() {
     </div>
 
     <section className="home-end" id="prevenir" aria-labelledby="home-end-title">
-      <h2 id="home-end-title">{t("On te fait signe\u00a0?", "Shall we let you know?")}</h2>
+      <h2 id="home-end-title">{t("On te prévient quand Nexo sera prêt\u00a0?", "Shall we tell you when Nexo is ready?")}</h2>
       <div className="home-wave" aria-hidden="true"><Image src="/media/home/noir-welcome.webp" alt="" width={960} height={960} sizes="(max-width: 767px) 50vw, 34vw" /></div>
       <div>
-        <p>{t("L’application Nexo se prépare. C’est une IA : elle écoute, elle ne soigne pas.", "The Nexo app is in the making. It is an AI: it listens, it does not treat.")}</p>
+        <p>{t("Nexo se prépare. Une IA qui t’écoute et t’accompagne, sans se substituer à un professionnel de santé.", "Nexo is on its way. An AI that listens and keeps you company, without replacing a health professional.")}</p>
         <NotifyForm locale={locale} />
         <p className="home-more"><Link href="/experience">{t("Essayer la démo", "Try the demo")}</Link><Link href="/decouvrir">{t("En savoir plus sur Nexo", "More about Nexo")}</Link><Link href="/confidentialite">{t("Tes données", "Your data")}</Link></p>
       </div>

@@ -883,3 +883,5 @@ html:has([data-relaxation-ui], [data-breathing-ui]), body:has([data-relaxation-u
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+/* The longest spoken line stays clear of the controls on the smallest phones. */
+@media (max-width: 767px) and (max-height: 620px) { [data-relaxation-ui] .nexo-relax-quote { font-size: 1rem; line-height: 1.2; } }

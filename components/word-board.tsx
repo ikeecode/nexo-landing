@@ -53,7 +53,7 @@ function QuiltView({ columns, removable }: { columns?: number; removable?: boole
 export function WordBoard() {
   const { locale, downloadBoard, openBoard } = useLanding();
   const t = (fr: string, en: string) => locale === "fr" ? fr : en;
-  return <section className="word-board" aria-label={t("Tes mots, cousus ensemble", "Your words, sewn together")}>
+  return <section className="word-board" aria-label={t("Des mots qui trouvent leur place", "Words finding their place")}>
     <div className="word-board-quilt"><QuiltView /></div>
     <div className="word-board-actions">
       <button type="button" onClick={openBoard}><Expand aria-hidden="true" />{t("Voir en grand", "See it large")}</button>
@@ -90,7 +90,7 @@ export function BoardDialog({ open, onClose }: { open: boolean; onClose: () => v
   return <dialog ref={dialog} className="board-dialog" aria-labelledby="board-title" onClose={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     {open && <div className="board-dialog-body">
       <header>
-        <h2 id="board-title">{words.length ? t("Ça tient chaud.", "It keeps you warm.") : t("Rien encore. C’est bien aussi.", "Nothing yet. That’s fine too.")}</h2>
+        <h2 id="board-title">{words.length ? t("Un peu de douceur à garder avec soi.", "A little softness to keep with you.") : t("Pas encore de mots ? Ce n’est pas grave.", "No words yet? That’s all right.")}</h2>
         <button type="button" onClick={onClose} aria-label={t("Fermer", "Close")}><X aria-hidden="true" /></button>
       </header>
       <div className="board-dialog-quilt"><QuiltView columns={narrow ? 3 : undefined} removable /></div>

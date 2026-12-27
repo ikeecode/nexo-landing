@@ -231,11 +231,11 @@ test("Nexo offers a gesture that fits the last words, and sews them only on requ
   const opened = [];
   const h = await ui("fr", undefined, { props: { onGesture: activity => opened.push(activity) } });
   await exchange(h, "Je suis trop stressé");
-  assert.deepEqual(offers(h), ["On respire une minute ?", "Coudre mes mots à mon tableau"]);
-  h.find(node => node.props?.children === "On respire une minute ?").props.onClick();
+  assert.deepEqual(offers(h), ["Et si on prenait un instant pour respirer ?", "Coudre mes mots à mon tableau"]);
+  h.find(node => node.props?.children === "Et si on prenait un instant pour respirer ?").props.onClick();
   assert.deepEqual(opened, ["breathing"]); assert.deepEqual(h.site.words, []);
   h.find(node => node.props?.children === "Coudre mes mots à mon tableau").props.onClick(); h.render();
-  assert.deepEqual(h.site.words, ["Je suis trop stressé"]); assert.deepEqual(offers(h), ["On respire une minute ?"]);
+  assert.deepEqual(h.site.words, ["Je suis trop stressé"]); assert.deepEqual(offers(h), ["Et si on prenait un instant pour respirer ?"]);
   await exchange(h, "Je suis épuisé"); assert.equal(offers(h)[0], "On relâche tout, deux minutes ?");
   await exchange(h, "J’ai vu un film"); assert.deepEqual(offers(h), ["Coudre mes mots à mon tableau"]);
   h.unmount();

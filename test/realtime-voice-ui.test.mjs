@@ -232,8 +232,8 @@ test("FR/EN errors, deadline messages and timer survive the simplified controls"
 test("activity panels no longer display the AI demo badge", () => {
   const activities = readFileSync(new URL("../components/demo-activities.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(activities, /AI demo|Démo avec une IA|t\.live/);
-  assert.match(activities, /activity === "breathing" && <p/);
-  assert.match(activities, /\{t\.local\}/);
+  const breathing = readFileSync(new URL("../components/breathing.tsx", import.meta.url), "utf8");
+  assert.match(breathing, /pas de micro, rien n’est envoyé/);
   const relaxation = readFileSync(new URL("../components/relaxation.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(relaxation, /AI demo|Démo avec une IA/);
   assert.match(relaxation, /sans micro ni envoi/);

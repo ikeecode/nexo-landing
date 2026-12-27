@@ -16,17 +16,17 @@ import "./nexo-voice.css";
 
 const copy = {
   fr: {
-    open: "Parler à Nexo", title: "Dis-le à voix haute.", close: "Fermer", start: "Allumer le micro", stop: "Raccrocher", mute: "Couper le micro", unmute: "Rallumer le micro", again: "Reparler", smaller: "Réduire", larger: "Agrandir", touch: "Les points de Nexo : touche-les, fais-les tourner",
+    open: "Parler à Nexo", title: "Tu peux le dire à voix haute.", close: "Fermer", start: "Allumer le micro", stop: "Raccrocher", mute: "Couper le micro", unmute: "Rallumer le micro", again: "Reparler", smaller: "Réduire", larger: "Agrandir", touch: "Les points de Nexo : touche-les, fais-les tourner",
     promise: "Nexo t’écoute, te répond, et peut agir ici pour toi : « lance la respiration », « ajoute “un peu mieux” à mon tableau », « emmène-moi à l’accueil ».",
     notice: "Nexo est une IA. Ta voix et ce que tu dis passent par notre serveur, puis par Meta, le temps de l’échange (5 minutes au plus). Nexo n’en garde rien. Les mots que tu écris, eux, ne sont jamais envoyés.",
-    more: "En savoir plus", connecting: "J’arrive…", listening: "Je t’écoute.", speaking: "Nexo parle.", muted: "Micro coupé.", ended: "Micro éteint. Je reste là.", timeLimit: "Les 5 minutes sont passées. Micro éteint.", seconds: "secondes restantes",
+    more: "En savoir plus", connecting: "J’arrive…", listening: "Je t’écoute.", speaking: "Nexo parle.", muted: "Micro coupé.", ended: "Le micro est coupé. Je reste disponible.", timeLimit: "Les 5 minutes sont passées. Micro éteint.", seconds: "secondes restantes",
     errors: { microphone: "Je n’ai pas accès au micro. Autorise-le dans ton navigateur, puis réessaie.", rate_limited: "Tu as beaucoup parlé pour cette heure. Reviens un peu plus tard.", busy: "Quelqu’un parle déjà avec moi. Réessaie dans un instant.", unsupported: "Ce navigateur ne permet pas la voix. Essaie avec une version récente.", other: "La voix s’est coupée. Tu peux réessayer." },
   },
   en: {
     open: "Talk to Nexo", title: "Say it out loud.", close: "Close", start: "Turn the mic on", stop: "Hang up", mute: "Mute the mic", unmute: "Unmute the mic", again: "Talk again", smaller: "Make smaller", larger: "Make larger", touch: "Nexo’s dots: touch them, turn them",
     promise: "Nexo listens, answers, and can act here for you: “start the breathing”, “add ‘a little better’ to my board”, “take me home”.",
     notice: "Nexo is an AI. Your voice and what you say go through our server, then Meta, for the length of the conversation (5 minutes at most). Nexo keeps none of it. The words you type are never sent.",
-    more: "Learn more", connecting: "On my way…", listening: "I’m listening.", speaking: "Nexo is speaking.", muted: "Mic muted.", ended: "Mic off. I’m still here.", timeLimit: "The 5 minutes are over. Mic off.", seconds: "seconds left",
+    more: "Learn more", connecting: "On my way…", listening: "I’m listening.", speaking: "Nexo is speaking.", muted: "Mic muted.", ended: "The mic is off. I’m still available.", timeLimit: "The 5 minutes are over. Mic off.", seconds: "seconds left",
     errors: { microphone: "I can’t reach the microphone. Allow it in your browser, then try again.", rate_limited: "You have talked a lot this hour. Come back a little later.", busy: "Someone is already talking with me. Try again in a moment.", unsupported: "This browser can’t do voice. Try a recent version.", other: "The voice dropped. You can try again." },
   },
 };

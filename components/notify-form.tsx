@@ -47,7 +47,7 @@ export function NotifyForm({ locale }: { locale: Locale }) {
     } finally { request.current = null; }
   }
 
-  if (status === "registered") return <p ref={done} tabIndex={-1} role="status" className="notify-done">{t("C’est noté. On t’écrira pour le lancement.", "Noted. We’ll write to you about the launch.")}</p>;
+  if (status === "registered") return <p ref={done} tabIndex={-1} role="status" className="notify-done">{t("Merci. On te fera signe dès que Nexo sera disponible.", "Thank you. We’ll let you know as soon as Nexo is available.")}</p>;
   return <form className="notify" noValidate onSubmit={submit} aria-busy={status === "sending"}>
     <fieldset disabled={!ready || status === "sending"}>
       <label htmlFor="notify-email">{t("Ton adresse e-mail", "Your email address")}</label>

@@ -11,7 +11,7 @@ const lexend = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Nexo. Tu peux ne rien dire.",
+  title: "Nexo. Tu n’as pas à trouver les mots.",
   description: "Un compagnon pour les jours où c’est dur de parler. Il écoute, sans juger et sans rien exiger. Application en préparation.",
   robots: { index: false, follow: false },
   icons: { icon: "/icon.svg" },

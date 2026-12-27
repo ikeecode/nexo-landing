@@ -21,7 +21,7 @@ test("monotonic deadline clamps time and maps eight original bilingual slides", 
   assert.equal(formatRelaxationTime(0), "0:00");
   for (const phrases of Object.values(relaxationPhrases)) {
     assert.equal(phrases.length, 8); assert.equal(new Set(phrases).size, 8);
-    assert.ok(phrases.every(phrase => phrase.length < 65));
+    assert.ok(phrases.every(phrase => phrase.length < 70));
   }
 });
 

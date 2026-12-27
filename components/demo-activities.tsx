@@ -15,16 +15,16 @@ import "./demo-hub.css";
 const copy = {
   fr: {
     menu: "Choisir une activité", voice: "Voix", chat: "Chat", relaxation: "Détente", breathing: "Respiration",
-    invitation: "Un instant, à ta façon.", back: "Les activités", unavailableLabel: "Indisponible",
-    voiceHint: "À voix haute", chatHint: "Avec tes mots", relaxationHint: "Rien à faire", breathingHint: "Les yeux fermés",
+    invitation: "Un moment qui t’appartient.", back: "Les activités", unavailableLabel: "Indisponible",
+    voiceHint: "À voix haute", chatHint: "Avec tes mots", relaxationHint: "En silence", breathingHint: "Les yeux fermés",
     unavailable: "Cette activité n’est pas encore disponible ici. Tu peux déjà essayer Détente et Respiration.",
     continue: "Rejoindre la liste d’attente",
     chatTitle: "Un espace pour tes mots", voiceTitle: "Commence avec ta voix",
   },
   en: {
     menu: "Choose an activity", voice: "Voice", chat: "Chat", relaxation: "Relaxation", breathing: "Breathing",
-    invitation: "A moment, your way.", back: "All activities", unavailableLabel: "Unavailable",
-    voiceHint: "Out loud", chatHint: "In your words", relaxationHint: "Nothing to do", breathingHint: "Eyes closed",
+    invitation: "A moment that belongs to you.", back: "All activities", unavailableLabel: "Unavailable",
+    voiceHint: "Out loud", chatHint: "In your words", relaxationHint: "In silence", breathingHint: "Eyes closed",
     unavailable: "This activity is not available here yet. You can already try Relaxation and Breathing.",
     continue: "Join the waitlist",
     chatTitle: "A little space for your words", voiceTitle: "Start with your voice",

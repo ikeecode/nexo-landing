@@ -110,6 +110,7 @@ export function buildFilm(gsap: G, film: HTMLElement, stage: HTMLElement, onTone
     .fromTo(exhale, { autoAlpha: 0, y: 120, scale: 0.3 }, { autoAlpha: 1, y: 0, scale: 1, stagger: 0.04, duration: 0.4, ease: "power3.out" }, 6.25);
   pose("ciel", "ciel-exhale", 6.22);
   exhale.forEach((letter, index) => tl.to(letter, { x: () => W() * (0.5 + index % 3 * 0.2), y: () => -H() * (0.08 + index % 4 * 0.07), rotation: 40 + index * 25, autoAlpha: 0, duration: 0.7, ease: "power1.in" }, 6.95 + (exhale.length - index) * 0.03));
+  tl.fromTo(one(".film-pace"), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.out" }, 5.5).to(one(".film-pace"), { autoAlpha: 0, duration: 0.25 }, 7.15);
   pose("ciel", "ciel-celebrate", 7.4);
   tl.to(ciel, { y: () => -H() * 1.2, rotation: 18, duration: 0.65, ease: "power2.in" }, 7.4).to(one(".film-aura"), { scale: 0, duration: 0.4 }, 7.35);
 
@@ -143,7 +144,7 @@ export function buildFilm(gsap: G, film: HTMLElement, stage: HTMLElement, onTone
     .to(noir, { scale: 5.5, y: () => H() * 0.62 - (layoutCenter(noir, stage).y - noir.offsetHeight * 0.06), duration: 1.5, ease: "power2.in" }, 12.3);
   open("night", 12.95, 0.8);
 
-  // 4. Night: Ciel cannot sleep. Noir comes, says three words, and stays.
+  // 4. Night: Ciel cannot sleep. Noir comes, offers his company, and stays.
   show("night", 13.6, 18.1);
   const awake = one('[data-actor="awake"]'), friend = one('[data-actor="friend"]');
   tl.fromTo(all(".film-star"), { scale: 0 }, { scale: 1, stagger: { each: 0.03, from: "random" }, duration: 0.4, ease: "back.out(3)" }, 13.65)
@@ -158,7 +159,7 @@ export function buildFilm(gsap: G, film: HTMLElement, stage: HTMLElement, onTone
   squash(friend, 15.95, 0.9);
   pose("awake", "ciel-listen", 15.4); pose("friend", "noir-listen", 16.05);
   tl.to(all(".film-clock .film-letter"), { autoAlpha: 0, y: -60, stagger: 0.03, duration: 0.25, ease: "power2.in" }, 15.8);
-  stamp(all(".film-here .film-unit"), 16.15, 0.12);
+  stamp(all(".film-here .film-unit"), 16.1, 0.06);
   pose("awake", "ciel-sleep", 16.95); pose("friend", "noir-sleep", 17.1);
   tl.to(awake, { rotation: -7, x: () => -awake.offsetWidth * 0.13, duration: 0.5, ease: "sine.inOut" }, 16.95)
     .to(friend, { rotation: 6, x: () => friend.offsetWidth * 0.13, duration: 0.5, ease: "sine.inOut" }, 17.05)
@@ -176,18 +177,18 @@ export function buildFilm(gsap: G, film: HTMLElement, stage: HTMLElement, onTone
     const letters = all(".film-letter", beat), caption = one(".film-caption", beat);
     pose("keeper", moods[index][0], at);
     tl.set(beat, { autoAlpha: 1 }, at + 0.01).set(beat, { autoAlpha: 0 }, at + 1.4);
-    tl.fromTo(letters, { autoAlpha: 0, scale: 3, y: -60 }, { autoAlpha: 1, scale: 1, y: 0, stagger: 0.03, duration: 0.3, ease: "power3.out" }, at)
+    tl.fromTo(letters, { autoAlpha: 0, scale: 3, y: -60 }, { autoAlpha: 1, scale: 1, y: 0, stagger: { amount: 0.22 }, duration: 0.25, ease: "power3.out" }, at)
       .fromTo(caption, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.25, ease: "power2.out" }, at + 0.25);
-    if (index === 0) tl.to(letters, { y: () => -H() * 0.2, autoAlpha: 0, filter: "blur(14px)", scale: 1.4, stagger: 0.05, duration: 0.4, ease: "sine.in" }, at + 0.7);
+    if (index === 0) tl.to(letters, { y: () => -H() * 0.2, autoAlpha: 0, filter: "blur(14px)", scale: 1.4, stagger: { amount: 0.3 }, duration: 0.35, ease: "sine.in" }, at + 0.7);
     if (index === 1) {
       tl.to(letters, {
         x: (_i, letter: HTMLElement) => W() / 2 - layoutCenter(letter, stage).x,
         y: (_i, letter: HTMLElement) => layoutCenter(keeper, stage).y + keeper.offsetHeight * 0.17 - layoutCenter(letter, stage).y,
-        scale: 0.06, rotation: 200, stagger: 0.04, duration: 0.42, ease: "power2.in",
-      }, at + 0.65).to(letters, { autoAlpha: 0, stagger: 0.04, duration: 0.02 }, at + 1.05);
+        scale: 0.06, rotation: 200, stagger: { amount: 0.28 }, duration: 0.42, ease: "power2.in",
+      }, at + 0.65).to(letters, { autoAlpha: 0, stagger: { amount: 0.28 }, duration: 0.02 }, at + 1.05);
       tl.to(keeper, { y: () => -H() * 0.08, duration: 0.12, ease: "power2.out" }, at + 1.15).to(keeper, { y: 0, duration: 0.12, ease: "power2.in" }, at + 1.27);
     }
-    if (index === 2) tl.to(letters, { x: i => W() * (0.25 + i * 0.05), y: () => -H() * 0.9, rotation: i => 60 + i * 30, stagger: 0.05, duration: 0.5, ease: "power2.in" }, at + 0.75);
+    if (index === 2) tl.to(letters, { x: i => W() * (0.25 + i % 8 * 0.05), y: () => -H() * 0.9, rotation: i => 60 + i % 8 * 30, stagger: { amount: 0.35 }, duration: 0.5, ease: "power2.in" }, at + 0.75);
     pose("keeper", moods[index][1], at + (index === 1 ? 1.15 : 0.85));
     if (index === 2) tl.to(keeper, { rotation: 6, duration: 0.12, yoyo: true, repeat: 3, ease: "sine.inOut" }, at + 0.9);
     tl.to(caption, { autoAlpha: 0, y: -30, duration: 0.16 }, at + 1.24);
@@ -204,7 +205,7 @@ export function buildFilm(gsap: G, film: HTMLElement, stage: HTMLElement, onTone
   const back = all('[data-scene="morning"] .film-letter');
   back.forEach((letter, index) => {
     const side = index % 2 ? 1 : -1;
-    tl.fromTo(letter, { x: () => side * W() * 0.9, y: () => side * H() * 0.3, scale: 9, rotation: side * 24, autoAlpha: 0 }, { x: 0, y: 0, scale: 1, rotation: 0, autoAlpha: 1, duration: 0.8, ease: "power3.out" }, 23.4 + (index * 3 % back.length) * 0.06);
+    tl.fromTo(letter, { x: () => side * W() * 0.9, y: () => side * H() * 0.3, scale: 9, rotation: side * 24, autoAlpha: 0 }, { x: 0, y: 0, scale: 1, rotation: 0, autoAlpha: 1, duration: 0.8, ease: "power3.out" }, 23.4 + (index * 7 % back.length) / back.length * 0.6);
   });
   tl.to({}, { duration: Math.max(0.01, FILM_BEATS - tl.duration()) });
   return tl;

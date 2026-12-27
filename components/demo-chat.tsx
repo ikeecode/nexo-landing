@@ -29,9 +29,9 @@ const slotCount = 15;
 
 const copy = {
   fr: {
-    erase: "Effacer", speak: "Parler à voix haute", gestures: { breathing: "On respire une minute ?", relaxation: "On relâche tout, deux minutes ?" }, sew: "Coudre mes mots à mon tableau", sewn: "C’est cousu à ton tableau.", helplines: "Voir les numéros d’aide",
-    starters: ["Je n’arrive pas à décrocher.", "Aujourd’hui, c’était lourd.", "Je ne sais pas par où commencer."],
-    title: "Un espace pour tes mots", empty: "Qu’aimerais‑tu partager ?", intro: "Quelques mots suffisent. À ton rythme.",
+    erase: "Effacer", speak: "Parler à voix haute", gestures: { breathing: "Et si on prenait un instant pour respirer ?", relaxation: "On relâche tout, deux minutes ?" }, sew: "Coudre mes mots à mon tableau", sewn: "C’est cousu à ton tableau.", helplines: "Voir les numéros d’aide",
+    starters: ["Je n’arrive pas à décrocher.", "Aujourd’hui, j’ai trouvé ça difficile.", "Je ne sais pas comment expliquer ce que je ressens."],
+    title: "Un espace pour tes mots", empty: "Qu’aimerais‑tu me confier ?", intro: "Quelques mots, ou davantage. Il n’y a pas de rythme à suivre.",
     message: "Ton message", messages: "Conversation avec Nexo", you: "Toi", placeholder: "Écris ici…",
     agree: "Accepter et envoyer", send: "Envoyer", stop: "Arrêter la réponse", clear: "Effacer la conversation",
     remaining: "réponses restantes", remainingOne: "réponse restante", finished: "Tes 15 réponses sont utilisées. Tu peux poursuivre le parcours ; effacer la conversation ne renouvelle pas ce solde.", continue: "Rejoindre la liste d’attente",
@@ -53,7 +53,7 @@ const copy = {
   },
   en: {
     erase: "Clear", speak: "Say it out loud", gestures: { breathing: "Shall we breathe for a minute?", relaxation: "Shall we let go, for two minutes?" }, sew: "Sew my words onto my board", sewn: "Sewn onto your board.", helplines: "See the helplines",
-    starters: ["I can’t switch off.", "Today was heavy.", "I don’t know where to start."],
+    starters: ["I can’t switch off.", "I found today hard.", "I don’t know how to explain what I feel."],
     title: "A little space for your words", empty: "What would you like to share?", intro: "A few words are enough. At your own pace.",
     message: "Your message", messages: "Conversation with Nexo", you: "You", placeholder: "Write here…",
     agree: "Agree and send", send: "Send", stop: "Stop reply", clear: "Clear conversation",
