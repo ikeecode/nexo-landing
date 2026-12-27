@@ -1,7 +1,7 @@
 "use client";
 
 import { type RefObject, useEffect, useRef } from "react";
-import { BANDS, dotCount, drawSphere, sphereDots, turnAxes } from "@/lib/dot-sphere";
+import { BANDS, dotCount, drawSphere, sphereDots, sphereRoom, turnAxes } from "@/lib/dot-sphere";
 
 export type SphereSignal = { level: number; bands: Float32Array; speaking: boolean; awake: boolean; connecting: boolean };
 export const quietSignal = (): SphereSignal => ({ level: 0, bands: new Float32Array(BANDS), speaking: false, awake: true, connecting: false });
@@ -26,10 +26,14 @@ export function DotSphere({ signal, label, onTap }: { signal: RefObject<SphereSi
       if (still.matches && now - last < 100) return;
       const dt = Math.min(0.05, (now - last) / 1000), ease = (speed: number) => 1 - Math.exp(-dt * speed);
       last = now;
-      const side = node.clientWidth;
+      const side = host.clientWidth;
       if (!side) return;
-      const ratio = Math.min(2, devicePixelRatio || 1), pixels = Math.round(side * ratio);
-      if (node.width !== pixels) node.width = node.height = pixels;
+      const ratio = Math.min(2, devicePixelRatio || 1), room = sphereRoom(side), pixels = Math.round(side * (1 + room * 2) * ratio);
+      if (node.width !== pixels) {
+        node.width = node.height = pixels;
+        node.style.width = node.style.height = `${(1 + room * 2) * 100}%`;
+        node.style.left = node.style.top = `${-room * 100}%`;
+      }
       if (dots.length !== dotCount(side)) dots = sphereDots(dotCount(side));
       const heard = signal.current;
       level += (heard.level - level) * ease(heard.level > level ? 22 : 7);
@@ -43,7 +47,7 @@ export function DotSphere({ signal, label, onTap }: { signal: RefObject<SphereSi
         turnAxes(axes, vx * dt, vy * dt);
         vx *= Math.exp(-dt * 3); vy *= Math.exp(-dt * 3);
       }
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.setTransform(ratio, 0, 0, ratio, side * room * ratio, side * room * ratio);
       drawSphere(ctx, side, dots, { level: still.matches ? 0 : level, bands, speaking, scatter, awake, time, axes });
     };
     const visibility = () => { cancelAnimationFrame(request); if (!document.hidden) { last = performance.now(); request = requestAnimationFrame(draw); } };
@@ -56,7 +60,7 @@ export function DotSphere({ signal, label, onTap }: { signal: RefObject<SphereSi
       if (hand?.id !== event.pointerId) return;
       const dx = event.clientX - hand.x, dy = event.clientY - hand.y;
       if (!hand.moved) { if (Math.hypot(dx, dy) < 5) return; host.setPointerCapture(event.pointerId); }
-      const turn = 2.6 / node.clientWidth, seconds = Math.max(0.01, (event.timeStamp - hand.at) / 1000);
+      const turn = 2.6 / host.clientWidth, seconds = Math.max(0.01, (event.timeStamp - hand.at) / 1000);
       turnAxes(axes, dx * turn, dy * turn);
       vx = still.matches ? 0 : dx * turn / seconds; vy = still.matches ? 0 : dy * turn / seconds;
       Object.assign(hand, { x: event.clientX, y: event.clientY, at: event.timeStamp, moved: true });

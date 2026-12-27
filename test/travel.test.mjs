@@ -40,3 +40,9 @@ test("one name for the demo, and the same ways in from every page", () => {
   assert.doesNotMatch(provider + read("../components/home.tsx"), /Ressentir|Mon instant|Essayer la démo/);
   assert.match(provider, /\{pathname !== "\/experience" && <nav className="mobile-app-nav/);
 });
+
+test("a direct link opened in a background tab reaches its part once the tab is seen", () => {
+  const provider = read("../components/landing-provider.tsx");
+  assert.match(provider, /if \(!location\.hash \|\| !document\.hidden\) return;/);
+  assert.match(provider, /"visibilitychange", seen, \{ once: true \}/);
+});

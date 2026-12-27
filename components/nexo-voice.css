@@ -1,5 +1,6 @@
-.dot-sphere { display: block; flex-shrink: 0; aspect-ratio: 1; border-radius: 50%; }
-.dot-sphere canvas { display: block; width: 100%; height: 100%; }
+.dot-sphere { position: relative; display: block; flex-shrink: 0; aspect-ratio: 1; border-radius: 50%; }
+/* The canvas is larger than the globe: flying dots have air around them, never a square. */
+.dot-sphere canvas { position: absolute; inset: 0 auto auto 0; display: block; width: 100%; max-width: none; height: 100%; pointer-events: none; }
 button.dot-sphere { cursor: grab; touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 button.dot-sphere:active { cursor: grabbing; }
 
@@ -11,12 +12,15 @@ button.dot-sphere:active { cursor: grabbing; }
 .nexo-voice::backdrop { background: none; }
 .nexo-voice svg { width: 20px; height: 20px; }
 .nexo-voice button:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+.nexo-voice button.dot-sphere:focus-visible { outline: none; }
+.nexo-voice button.dot-sphere:focus-visible::after { content: ""; position: absolute; bottom: 1%; left: 50%; width: 48px; height: 4px; border-radius: 4px; background: var(--ring); translate: -50% 0; }
 .nexo-voice p { text-wrap: pretty; }
+:where(.nexo-voice-words, .nexo-voice-controls, .nexo-voice-notice, .nexo-voice-time) { position: relative; z-index: 1; }
 
-.nexo-voice[data-view="full"] { position: fixed; inset: 0; display: flex; width: 100%; max-width: none; height: 100%; max-height: none; flex-direction: column; align-items: center; justify-content: safe center; gap: clamp(8px, 1.6svh, 18px); margin: 0; padding: 60px 24px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; border: 0; background: var(--background); text-align: center; animation: nexo-voice-in 320ms ease; }
+.nexo-voice[data-view="full"] { position: fixed; inset: 0; display: flex; width: 100%; max-width: none; height: 100%; max-height: none; flex-direction: column; align-items: center; justify-content: safe center; gap: clamp(8px, 1.6svh, 18px); margin: 0; padding: 60px 24px calc(20px + env(safe-area-inset-bottom)); overflow: hidden auto; border: 0; background: var(--background); text-align: center; animation: nexo-voice-in 320ms ease; }
 @keyframes nexo-voice-in { from { opacity: 0; } }
 .nexo-voice[data-view="full"] .dot-sphere { width: min(92vw, 56svh, 620px); margin: -3svh 0; }
-.nexo-voice-corner { position: absolute; top: 14px; right: max(18px, env(safe-area-inset-right)); }
+.nexo-voice-corner { position: absolute; z-index: 1; top: 14px; right: max(18px, env(safe-area-inset-right)); }
 .nexo-voice-corner button { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 50%; }
 .nexo-voice-words { width: min(100%, 640px); }
 .nexo-voice h2 { margin-bottom: 10px; font-size: clamp(2rem, 4.4vw, 3.2rem); font-weight: 350; line-height: 1.05; letter-spacing: -0.045em; }
@@ -52,7 +56,7 @@ button.dot-sphere:active { cursor: grabbing; }
 /* On the Demo stage: Nexo on the left, words on the right, like the other activities. */
 .nexo-voice-stage { display: flex; width: 100%; flex: 1; align-items: center; justify-content: center; }
 .nexo-voice[data-view="stage"] { display: grid; width: min(100%, 980px); grid-template: "globe words" auto "globe controls" auto "globe notice" auto / minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 20px clamp(24px, 5vw, 72px); align-content: center; }
-.nexo-voice[data-view="stage"] .dot-sphere { grid-area: globe; width: min(100%, 56svh); justify-self: center; view-transition-name: nexo-voice; }
+.nexo-voice[data-view="stage"] .dot-sphere { grid-area: globe; width: min(82%, 50svh); justify-self: center; view-transition-name: nexo-voice; }
 .nexo-voice[data-view="stage"] .nexo-voice-words { grid-area: words; align-self: end; }
 .nexo-voice[data-view="stage"] .nexo-voice-words p { margin-inline: 0; }
 .nexo-voice[data-view="stage"] .nexo-voice-controls { grid-area: controls; justify-content: flex-start; }

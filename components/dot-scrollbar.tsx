@@ -32,6 +32,8 @@ export function DotScrollbar({ chapters }: { chapters: readonly Chapter[] }) {
 
     const draw = () => {
       frame = 0;
+      // Nothing to scroll, nothing to show.
+      element.toggleAttribute("data-idle", page.scrollHeight - innerHeight < 8);
       mark();
       const target = place();
       if (shown < 0 || still.matches) shown = target;
@@ -79,9 +81,12 @@ export function DotScrollbar({ chapters }: { chapters: readonly Chapter[] }) {
     element.addEventListener("pointerleave", leave);
     addEventListener("scroll", wake, { passive: true });
     addEventListener("resize", wake);
+    const grown = new ResizeObserver(wake);
+    grown.observe(document.body);
     wake();
     return () => {
       cancelAnimationFrame(frame);
+      grown.disconnect();
       page.removeAttribute("data-dots");
       element.removeEventListener("pointerdown", down);
       element.removeEventListener("pointermove", move);

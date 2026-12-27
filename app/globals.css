@@ -112,6 +112,14 @@
 .nexo-float:nth-child(3) { animation-delay: -4s; }
 
 .mood-input { background: transparent; }
+.mood-input { font-kerning: none; font-variant-ligatures: none; }
+.mood-input[data-struck] { -webkit-text-fill-color: transparent; caret-color: var(--navy); }
+.mood-input[data-struck]::placeholder { -webkit-text-fill-color: color-mix(in srgb, var(--navy) 70%, transparent); }
+.struck-text { position: absolute; z-index: 1; inset: 0; display: flex; width: 100%; flex-direction: column; justify-content: center; pointer-events: none; }
+.struck-text p { white-space: pre; }
+.struck-text span { display: inline-block; }
+.struck-text[data-long] { clip-path: inset(-100vh 0); }
+@media (forced-colors: active) { .mood-input[data-struck] { -webkit-text-fill-color: currentColor; } .struck-text { display: none; } }
 .mood-input::placeholder {
   opacity: 1;
   transition: opacity 350ms ease-in-out;
@@ -796,24 +804,6 @@ body:has(> .entrance-shell) {
   .experience-panel:has(form) > div { padding: 20px; }
   .demo-hub { min-height: 0; }
   .demo-panel { padding-inline: 0; }
-  .discovery-page > header { position: sticky; top: calc(74px + env(safe-area-inset-top)); }
-  .discovery-page > header > div { min-height: 0; padding: 8px 20px; }
-  .discovery-page > header nav { width: 100%; flex-wrap: nowrap; justify-content: flex-start; gap: 20px; overflow-x: auto; padding-top: 0; scrollbar-width: thin; }
-  .discovery-page > header nav a { display: flex; min-height: 44px; flex-shrink: 0; align-items: center; }
-  .discovery-page > header > div > a { display: none; }
-  .discovery-page section { scroll-margin-top: 68px; }
-  .discovery-page #accueil { gap: 28px; padding: 28px 20px 36px; }
-  .discovery-page #hero-title { font-size: clamp(36px, 9vw, 52px); }
-  .discovery-page #accueil > div > p:first-child { margin-bottom: 20px; font-size: 10px; }
-  .discovery-page #accueil > div > p { margin-top: 20px; line-height: 1.75; }
-  .discovery-page #accueil > div > div:has(> a) { display: grid; gap: 8px; margin-top: 24px; }
-  .discovery-page #accueil > div > div > a { justify-content: center; }
-  .discovery-page :is(#possibilites, #parcours, #confidentialite, #faq, #inscription) { padding-block: 40px; }
-  .discovery-page #possibilites > div + div { gap: 12px; margin-top: 24px; }
-  .discovery-page #possibilites article { padding: 24px; }
-  .discovery-page #possibilites article > div { margin-bottom: 20px; }
-  .discovery-page #parcours ol { gap: 28px; margin-top: 28px; }
-  .discovery-page summary { min-height: 48px; }
 }
 
 .experience-shell:has([data-video-ui]) { isolation: isolate; }

@@ -50,8 +50,8 @@ export function mountSignup(locale = "fr", ready = true) {
   const jsx = (type, props, key) => ({ type, props: props ?? {}, key });
   const imports = {
     react, "react/jsx-runtime": { jsx, jsxs: jsx },
-    "next/link": { default: "Link" },
-    "lucide-react": Object.fromEntries(["ArrowRight", "Check", "Mail", "ShieldCheck", "Smartphone"].map(name => [name, name])),
+    "next/link": { default: "Link" }, "next/image": { default: "Image" },
+    "lucide-react": Object.fromEntries(["ArrowRight"].map(name => [name, name])),
     "react-hook-form": { useForm(options) { formOptions = options; return form; } },
     "@hookform/resolvers/zod": { zodResolver },
     "@/lib/signup-schema": schema,

@@ -8,3 +8,18 @@ html[data-travel="fade"]::view-transition { background: none; }
 html[data-travel="fade"]::view-transition-group(root) { animation-duration: 320ms; }
 [data-arrived]:focus { outline: none; }
 
+
+/* The demo's four steps, readable at a glance: the dot swells where you are. */
+@media (min-width: 768px) {
+  .experience-step-nav { gap: 4px; }
+  .experience-step-nav button { display: flex; min-height: 44px; align-items: center; gap: 8px; padding-inline: 12px; font-size: 15px; text-decoration: none; }
+  .experience-step-nav button::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--navy); opacity: 0.45; scale: 0.4; transition: scale 260ms ease-out, opacity 260ms; }
+  .experience-step-nav button:hover::before { scale: 0.7; }
+  .experience-step-nav button[aria-current]::before { opacity: 1; scale: 1; }
+}
+
+/* The round voice button lives bottom right: the footer, and its health notice, keep to the left of it. */
+@media (min-width: 768px) {
+  [data-landing-shell]:not([data-route="/experience"]) > footer { max-width: none; margin-left: 0; align-items: flex-start; padding-inline: clamp(20px, 4.5vw, 72px) 260px; text-align: left; }
+  [data-landing-shell]:not([data-route="/experience"]) > footer > nav { justify-content: flex-start; }
+}

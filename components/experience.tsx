@@ -13,6 +13,9 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { introductionVideo } from "@/lib/landing-api";
 import { reveal } from "@/lib/travel";
+import { askQuestion } from "@/lib/questions";
+import { StruckText } from "@/components/struck-text";
+import { separable } from "@/lib/strike";
 import { IntroductionVideo } from "@/components/introduction-video";
 const DemoActivities = dynamic(() => import("@/components/demo-activities").then(m => m.DemoActivities), { loading: () => <Skeleton className="h-96 w-full rounded-3xl" /> });
 import { adjacentExperienceStep, experienceSteps, type ExperienceStep } from "@/lib/experience-flow";
@@ -21,6 +24,8 @@ function StepIcon({ step }: { step: ExperienceStep }) {
   const Icon = stepIcons[step];
   return <Icon aria-hidden="true" className="hidden size-5 max-md:block" />;
 }
+
+const MOOD_INPUT = "mood-input h-40 rounded-[inherit] border-0 bg-transparent px-4 py-0 text-center text-[clamp(1.25rem,4.5vw,3rem)] font-light tracking-tight text-navy/70 shadow-none placeholder:text-navy/70 focus-visible:ring-0 sm:h-44 sm:px-8 md:text-[clamp(1.25rem,4.5vw,3rem)]";
 
 export function Experience() {
   const { locale, config, experienceNavigationTarget, words, addWord, stageRequest, clearStage, onStage, setVoiceStage } = useLanding();
@@ -42,6 +47,9 @@ export function Experience() {
   const previous = useRef(step);
   const video = introductionVideo(config.video_url, locale);
   const latest = words.at(-1);
+  const whole = !separable(mood);
+  // The clock is only read once the first question has passed, in the browser.
+  const asked = askQuestion(question, words.length, question ? new Date().getHours() : 0);
   useEffect(() => { onStage(step); return () => onStage(null); }, [step, onStage]);
   useEffect(() => {
     if ((step !== "mood" && step !== "video") || mood || leaving) return;
@@ -54,7 +62,7 @@ export function Experience() {
       if (!media.matches) timer = setInterval(() => {
         setQuestionFading(true);
         fade = setTimeout(() => {
-          setQuestion(value => 1 - value);
+          setQuestion(value => value + 1);
           setQuestionFading(false);
         }, 400);
       }, 6000);
@@ -104,16 +112,18 @@ export function Experience() {
     // Distress opens help and leaves the words where they are.
     if (text && addWord(text) !== "done") return;
     setMood("");
+    // Something was said: the next question follows from it.
+    if (text) setQuestion(value => words.length ? value + 1 : 0);
     setQuestionFading(false);
     if (step === "mood") setLeaving(!matchMedia("(prefers-reduced-motion: reduce)").matches);
     setStep("video");
   }
   return <main data-step={step} aria-describedby="experience-keyboard-help" className="experience-main relative mx-auto w-full max-w-5xl px-6 sm:px-16 lg:px-10">
-    <div className="mobile-experience-intro hidden pt-6 pb-7 text-navy">
+    {step !== "waitlist" && <div className="mobile-experience-intro hidden pt-6 pb-7 text-navy">
       <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">{t("Ton espace, ton rythme", "Your space, your pace")}</p>
-      <p className="mt-3 text-3xl font-medium tracking-tight">{{ mood: t("Comment tu te sens, là, maintenant ?", "How do you feel, right now?"), video: t("Prenons le temps de faire connaissance.", "Let’s take the time to get to know each other."), demo: t("Qu’est-ce qui te ferait du bien maintenant ?", "What would do you good right now?"), waitlist: t("On te prévient quand Nexo sera prêt ?", "Shall we tell you when Nexo is ready?") }[step]}</p>
+      <p className="mt-3 text-3xl font-medium tracking-tight">{{ mood: t("Comment tu te sens, là, maintenant ?", "How do you feel, right now?"), video: t("Prenons le temps de faire connaissance.", "Let’s take the time to get to know each other."), demo: t("Qu’est-ce qui te ferait du bien maintenant ?", "What would do you good right now?") }[step]}</p>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">{step === "mood" ? t("Quelques mots, si tu veux. Tu peux aussi ne rien dire.", "A few words, if you like. You can also say nothing.") : t("Tu n’as rien à prouver, rien à réussir. Tu peux simplement être là.", "You have nothing to prove, nothing to achieve. You can simply be here.")}</p>
-    </div>
+    </div>}
     <p id="experience-keyboard-help" className="sr-only">{t("Hors des champs et des contrôles : flèches droite ou bas pour avancer, gauche ou haut pour revenir.", "Outside fields and controls: right or down arrow to continue, left or up arrow to go back.")}</p>
     {words.length > 0 && step !== "video" && <BoardChip />}
     {(step === "mood" || step === "video") && <section className="mood-composer absolute z-20 w-full max-w-3xl text-center" aria-label={t("Tes mots", "Your words")}>
@@ -123,7 +133,8 @@ export function Experience() {
         <label htmlFor="mood" className="sr-only">{t("Ton humeur du moment (facultatif)", "Your current mood (optional)")}</label>
         <div className="mood-cell relative rounded-3xl sm:rounded-[2rem]">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] border border-navy/10 bg-mood-surface" />
-          <Input ref={moodInput} id="mood" value={mood} onChange={event => { setMood(event.target.value); setQuestionFading(false); }} onKeyDown={event => { if (event.key === "Enter" && (event.nativeEvent.isComposing || event.keyCode === 229)) event.preventDefault(); }} autoComplete="off" enterKeyHint="go" spellCheck={false} maxLength={300} aria-describedby="mood-privacy" data-placeholder-fading={questionFading} placeholder={leaving ? "" : question === 0 ? t("Comment tu te sens ?", "How do you feel?") : t("Ton humeur du jour ?", "What’s your mood today?")} className="mood-input relative h-40 rounded-[inherit] border-0 bg-transparent px-4 py-0 text-center text-[clamp(1.25rem,4.5vw,3rem)] font-light tracking-tight text-navy/70 shadow-none placeholder:text-navy/70 focus-visible:ring-0 sm:h-44 sm:px-8 md:text-[clamp(1.25rem,4.5vw,3rem)]" />
+          <Input ref={moodInput} id="mood" value={mood} onChange={event => { setMood(event.target.value); setQuestionFading(false); }} onKeyDown={event => { if (event.key === "Enter" && (event.nativeEvent.isComposing || event.keyCode === 229)) event.preventDefault(); }} autoComplete="off" enterKeyHint="go" spellCheck={false} maxLength={300} aria-describedby="mood-privacy" data-placeholder-fading={questionFading} placeholder={leaving ? "" : asked[locale]} className={`${MOOD_INPUT} relative`} data-struck={whole ? undefined : ""} />
+          {!whole && <StruckText text={mood} field={moodInput} className={MOOD_INPUT} />}
           {!leaving && mood.trim() && <button type="submit" className="mood-thought absolute right-4 bottom-[4.125rem] flex size-11 items-center justify-center text-navy/70 sm:right-7 sm:bottom-[4.625rem]" aria-label={t("Entrée : déposer mes mots", "Enter: leave my words")}>
             <CornerDownLeft aria-hidden="true" className="relative size-4" />
           </button>}

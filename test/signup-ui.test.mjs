@@ -20,8 +20,8 @@ test("one form, two semantic groups/cards; consent is separate and never presele
   assert.equal(ui.all(node => node.type === "fieldset").length, 2);
   assert.equal(ui.values.consent, false);
   assert.equal(ui.find(node => node.props["data-signup-success"] !== undefined), undefined);
-  assert.equal(ui.find(node => node.props.className === "signup-cells").props["data-confirmed"], false);
-  assert.equal(ui.find(node => node.props.className === "signup-cells").props["aria-hidden"], "true");
+  assert.equal(ui.find(node => node.props.className === "signup-friend").props["data-confirmed"], false);
+  assert.equal(ui.find(node => node.props.className === "signup-friend").props["aria-hidden"], "true");
   assert.equal(ui.find(node => node.type === "p" && node.props.role === "status").props["aria-atomic"], "true");
 });
 
@@ -60,7 +60,7 @@ test("pending locks both cards, deduplicates and waits for the complete register
   assert.ok(ui.all(node => node.type === "fieldset" || node.type === "Button").every(node => node.props.disabled));
   assert.equal(ui.find(node => node.type === "form").props["aria-busy"], true);
   assert.match(ui.text(), /En attente de sa confirmation/);
-  assert.equal(ui.find(node => node.props.className === "signup-cells").props["data-confirmed"], false);
+  assert.equal(ui.find(node => node.props.className === "signup-friend").props["data-confirmed"], false);
   const { url, options } = ui.calls[0];
   assert.ok(String(url).endsWith("/api/v1/landing/waitlist"));
   assert.deepEqual(JSON.parse(options.body), { email: "signup@example.invalid", note: "Bonjour", locale: "fr", consent: true, policy_version: POLICY_VERSION });
@@ -71,7 +71,7 @@ test("pending locks both cards, deduplicates and waits for the complete register
   await settle(ui); assert.equal(ui.state, "sending"); assert.equal(ui.resetCount, 0);
   resolveBody({ status: "registered" }); await settle(ui);
   assert.equal(ui.state, "registered"); assert.equal(ui.resetCount, 1); assert.equal(ui.headingFocusCount, 1);
-  assert.equal(ui.find(node => node.props.className === "signup-cells").props["data-confirmed"], true);
+  assert.equal(ui.find(node => node.props.className === "signup-friend").props["data-confirmed"], true);
   assert.ok(ui.find(node => node.props["data-signup-success"] !== undefined));
   assert.equal(ui.all(node => node.type === "Button" && node.props.type === "submit").length, 0);
   assert.equal(ui.values.email, ""); assert.equal(ui.values.note, ""); assert.equal(ui.values.consent, false);
@@ -94,7 +94,7 @@ for (const [name, status, body] of [["HTTP 200", 200, { status: "registered" }],
     ui.calls[0].resolve(response(status, body)); await settle(ui);
     assert.equal(ui.state, "error"); assert.equal(ui.resetCount, 0);
     assert.equal(ui.values.email, "  signup@example.invalid  "); assert.equal(ui.values.consent, true);
-    assert.equal(ui.find(node => node.props.className === "signup-cells").props["data-confirmed"], false);
+    assert.equal(ui.find(node => node.props.className === "signup-friend").props["data-confirmed"], false);
     assert.ok(ui.all(node => node.type === "fieldset").every(node => !node.props.disabled));
     assert.match(ui.text(), status === 429 ? /Too many requests/ : /Nothing is confirmed/);
     assert.match(ui.text(), /Try signing up again/);
@@ -145,14 +145,12 @@ test("signup CSS is scoped, responsive and motion is finite and opt-in", () => {
   const discovery = readFileSync(new URL("../components/discovery.tsx", import.meta.url), "utf8");
   assert.match(css, /@container \(min-width: 42rem\)/);
   assert.match(css, /\.signup-grid \{ display: grid; grid-template-columns: minmax\(0, 1fr\)/);
-  assert.match(css, /\.signup-card \{[^}]*min-width: 0/);
-  assert.doesNotMatch(css.match(/\.signup-card \{[^}]*\}/g).join(""), /overflow|height:/);
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\)/);
   assert.ok(css.indexOf("animation:") > css.indexOf("prefers-reduced-motion: no-preference"));
   assert.doesNotMatch(css, /infinite|#[\da-f]{3,8}\b|\.mood|\.experience|\.breathing/);
   assert.doesNotMatch(component, /setTimeout|setInterval|requestAnimationFrame|localStorage|sessionStorage/);
   assert.match(component, /h-auto min-h-13 w-full min-w-0[^\n]*whitespace-normal/);
   assert.match(experience, /step === "waitlist" && <section className="experience-panel mx-auto w-full py-8"/);
-  assert.match(discovery, /<div className=\{sectionClass\}><SignupForm locale=\{locale\} \/><\/div>/);
+  assert.match(discovery, /id="inscription"[\s\S]*<SignupForm locale=\{locale\} \/>/);
   assert.doesNotMatch(discovery, /id="signup-title"/);
 });

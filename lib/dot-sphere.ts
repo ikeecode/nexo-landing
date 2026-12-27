@@ -52,6 +52,12 @@ export function readBands(decibels: Float32Array, sampleRate: number, into: Floa
   return into;
 }
 
+/** Room drawn around the globe, as a share of its side: dots that fly away are never cut by an edge. */
+export const sphereRoom = (side: number) => side < 90 ? 0.6 : 0.34;
+/** Whole near the globe, gone into the air further out. */
+function presence(push: number) { const away = Math.max(0, Math.min(1, (push - 1.3) / 0.6)); return 1 - away * away * (3 - 2 * away); }
+
+/** The origin is the corner of the globe's square; paint may go `sphereRoom` beyond it. */
 export function drawSphere(ctx: CanvasRenderingContext2D, side: number, dots: readonly Dot[], frame: SphereFrame) {
   const { level, bands, speaking, scatter, awake, time, axes } = frame;
   const small = side < 90;
@@ -59,12 +65,13 @@ export function drawSphere(ctx: CanvasRenderingContext2D, side: number, dots: re
   const radius = side * (small ? 0.35 : 0.32) * (0.9 + awake * 0.1 + level * 0.06);
   const unit = radius * 1.35 / Math.sqrt(dots.length);
   const spin = time * 0.22, cos = Math.cos(spin), sin = Math.sin(spin);
-  ctx.clearRect(0, 0, side, side);
+  const room = side * sphereRoom(side);
+  ctx.clearRect(-room, -room, side + room * 2, side + room * 2);
   const placed = dots.map(dot => {
     const x = dot.x * cos + dot.z * sin, z = dot.z * cos - dot.x * sin;
     // Rings of swell leave the poles and meet at the equator.
     const swell = Math.sin(Math.acos(Math.abs(dot.y)) * 7 - time * 6);
-    const push = 1 + level * 0.13 * swell + scatter * (0.12 + dot.seed * 0.62);
+    const push = 1 + level * 0.13 * swell + scatter * (0.12 + dot.seed * 0.46);
     const drift = scatter * (dot.seed - 0.5) * 1.5;
     const a = (x * Math.cos(drift) - z * Math.sin(drift)) * push, b = dot.y * push, c = (z * Math.cos(drift) + x * Math.sin(drift)) * push;
     const depth = axes[6] * a + axes[7] * b + axes[8] * c;
@@ -77,15 +84,16 @@ export function drawSphere(ctx: CanvasRenderingContext2D, side: number, dots: re
       dot, depth, near,
       x: center + (axes[0] * a + axes[1] * b + axes[2] * c) * radius * view,
       y: center + (axes[3] * a + axes[4] * b + axes[5] * c) * radius * view,
-      size: unit * dot.size * breath * view * (0.45 + near * 0.55) * (0.55 + awake * 0.45) * (1 + heard * 0.95 / (0.5 + dot.size)),
+      size: presence(push) * unit * dot.size * breath * view * (0.45 + near * 0.55) * (0.55 + awake * 0.45) * (1 + heard * 0.95 / (0.5 + dot.size)),
     };
   }).sort((one, two) => one.depth - two.depth);
   for (const { dot, near, x, y, size } of placed) {
+    if (size < 0.05) continue;
     const strength = (0.12 + near * near * 0.88) * (0.5 + awake * 0.5) * (1 - scatter * 0.25);
     const mix = (index: 0 | 1 | 2) => Math.round(PAPER[index] + (dot.listen[index] + (dot.speak[index] - dot.listen[index]) * speaking - PAPER[index]) * strength);
     ctx.fillStyle = `rgb(${mix(0)},${mix(1)},${mix(2)})`;
     ctx.beginPath();
-    ctx.arc(x, y, Math.max(0.4, size), 0, Math.PI * 2);
+    ctx.arc(x, y, Math.max(0.3, size), 0, Math.PI * 2);
     ctx.fill();
   }
 }

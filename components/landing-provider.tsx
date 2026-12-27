@@ -15,6 +15,7 @@ import { detectCrisis } from "@/lib/crisis";
 import type { ExperienceStep } from "@/lib/experience-flow";
 import { activityToggle, pagePath, waitFor, type ActionReason, type NexoAction } from "@/lib/nexo-actions";
 import { beatTop, FILM_CHAPTERS } from "@/lib/film";
+import { strikeFields } from "@/lib/strike";
 import { goToHash, partTop, reveal, scrollPage, stopGlide, travel, type Chapter, type Point } from "@/lib/travel";
 import { downloadQuilt, MAX_WORD_LENGTH, MAX_WORDS, type Word } from "@/lib/quilt";
 import { apiRequest, configSchema, defaultConfig, postJson, type LandingConfig, type Locale } from "@/lib/landing-api";
@@ -229,6 +230,17 @@ export function LandingProvider({ children }: { children: React.ReactNode }) {
     document.addEventListener("click", follow, true);
     return () => document.removeEventListener("click", follow, true);
   }, [visit]);
+  useEffect(() => strikeFields(), []);
+  // A direct link opened in a background tab never scrolls by itself: go to its part when the tab is first seen.
+  useEffect(() => {
+    if (!location.hash || !document.hidden) return;
+    const seen = () => {
+      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (target && scrollY < 2) scrollTo({ top: partTop(target), behavior: "instant" });
+    };
+    document.addEventListener("visibilitychange", seen, { once: true });
+    return () => document.removeEventListener("visibilitychange", seen);
+  }, []);
   const chapters = useMemo<Chapter[]>(() => {
     const t = (fr: string, en: string) => locale === "fr" ? fr : en;
     const section = (id: string, label: string): Chapter => ({ label, top: () => {
@@ -295,7 +307,7 @@ export function LandingProvider({ children }: { children: React.ReactNode }) {
     <DoorTransitionScope locale={locale}>
     <div data-landing-shell data-route={pathname} className={isEntrance ? "home-shell flex flex-col" : pathname === "/experience" ? "experience-shell" : "contents"}>
     <a href="#main-content" className="fixed top-3 left-3 z-50 -translate-y-24 rounded-full bg-navy px-6 py-3 text-ivory focus:translate-y-0">{t("Aller au contenu", "Skip to content")}</a>
-    <header className={`${isDiscovery ? "sticky top-0" : "relative"} z-40 bg-background ${isMinimalPage ? "" : "border-b border-border"}`}>
+    <header className={`${isDiscovery ? "sticky top-0" : "relative"} z-40 bg-background ${isMinimalPage || isDiscovery ? "" : "border-b border-border"}`}>
       <div className={`mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 ${isDiscovery ? "py-3" : "py-5"} sm:px-10`}>
         <Link href="/" className="mobile-brand flex items-center gap-3 text-3xl font-semibold tracking-[-0.08em] text-navy" aria-label={t("Nexo, accueil", "Nexo, home")}>{!isEntrance && <ArrowLeft aria-hidden="true" className="size-5 md:hidden" />}<span>nexo<span className="text-ring">.</span></span></Link>
         {isDiscovery && <DiscoveryNavigation locale={locale} />}

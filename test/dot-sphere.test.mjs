@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BANDS, dotCount, drawSphere, readBands, sphereDots, turnAxes } from "../lib/dot-sphere.ts";
+import { BANDS, dotCount, drawSphere, readBands, sphereDots, sphereRoom, turnAxes } from "../lib/dot-sphere.ts";
 
 const frame = { level: 0, bands: new Float32Array(BANDS), speaking: 0, scatter: 0, awake: 1, time: 0, axes: [1, 0, 0, 0, 1, 0, 0, 0, 1] };
 function paint(patch = {}, count = 620, side = 500) {
@@ -37,4 +37,12 @@ test("turning by hand keeps the globe round", () => {
   const axes = [1, 0, 0, 0, 1, 0, 0, 0, 1];
   for (let i = 0; i < 400; i++) turnAxes(axes, 0.13, -0.07);
   for (let row = 0; row < 3; row++) assert.ok(Math.abs(Math.hypot(...axes.slice(row * 3, row * 3 + 3)) - 1) < 1e-6);
+});
+test("scattered or loud, no dot ever reaches the edge of what is drawn, at any size", () => {
+  for (const side of [52, 76, 200, 620]) for (const scatter of [0, 0.34, 0.6, 1]) for (const level of [0, 1]) for (let time = 0; time < 12; time += 1.7) {
+    const room = side * sphereRoom(side);
+    for (const dot of paint({ scatter, level, time, bands: new Float32Array(BANDS).fill(level) }, dotCount(side), side)) {
+      for (const at of [dot.x, dot.y]) assert.ok(at - dot.size > -room && at + dot.size < side + room, `${side}px, scatter ${scatter}, level ${level}: ${Math.round(at)}`);
+    }
+  }
 });

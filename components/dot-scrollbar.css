@@ -6,6 +6,9 @@ html[data-dots]::-webkit-scrollbar { display: none; }
 .dot-scrollbar span { width: 14px; height: 14px; margin-block: -2px; flex: none; border-radius: 50%; background: var(--foreground); opacity: 0.38; transform: scale(0.28); transition: background-color 300ms; pointer-events: none; }
 .dot-scrollbar b { position: absolute; right: 100%; padding: 7px 14px; border-radius: 999px; background: var(--navy); color: var(--ivory); font-size: 13px; font-weight: 500; line-height: 1.3; white-space: nowrap; translate: 0 -50%; pointer-events: none; animation: dot-part 180ms ease-out; }
 @keyframes dot-part { from { opacity: 0; transform: translateX(8px) scale(0.9); } }
+.dot-scrollbar[data-idle] { display: none; }
+html[data-night] .dot-scrollbar span { background: var(--ivory); }
+html[data-night] .dot-scrollbar b { background: var(--ivory); color: var(--navy); }
 html:not([data-dots]) .dot-scrollbar { display: none; }
 @media (max-width: 767px) {
   .dot-scrollbar { width: 20px; height: 46svh; }

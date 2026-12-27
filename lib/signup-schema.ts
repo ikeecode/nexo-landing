@@ -52,7 +52,10 @@ export function makeSignupSchema(locale: SignupLocale = "fr", country: SignupCou
     note: z.string().trim().max(1000, t("1 000 caractères maximum.", "Up to 1,000 characters.")),
     consent: z.boolean().refine(value => value, t("Ton accord est nécessaire pour te recontacter.", "Permission is required to contact you.")),
   }).superRefine((value, ctx) => {
-    if (Boolean(value.email) === Boolean(value.phone)) {
+    if (!value.email && !value.phone) {
+      ctx.addIssue({ code: "custom", path: ["email"], message: t("Écris ton adresse e-mail.", "Enter your email address.") });
+      ctx.addIssue({ code: "custom", path: ["phone"], message: t("Écris ton numéro de téléphone.", "Enter your phone number.") });
+    } else if (value.email && value.phone) {
       const message = t("Indique un e-mail OU un téléphone, pas les deux.", "Enter an email OR a phone number, not both.");
       ctx.addIssue({ code: "custom", path: ["email"], message });
       ctx.addIssue({ code: "custom", path: ["phone"], message });

@@ -1,58 +1,32 @@
-/* Signup-only selectors: no changes to the fullscreen experience or exercise layouts. */
+/* One open page: a question, one line to fill, one permission. No boxes around it. */
 .signup-shell { container-type: inline-size; }
-.signup-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-.signup-card { display: flex; flex-direction: column; min-width: 0; padding: 1.25rem; border-radius: 1.75rem; }
+.signup-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+.signup-shell h2 { font-size: clamp(2.3rem, 5.2vw, 4.6rem); font-weight: 400; line-height: 1; letter-spacing: -0.05em; text-wrap: balance; }
+.signup-lead { max-width: 24em; margin-top: 1.1rem; color: var(--muted-foreground); font-size: 1.05rem; line-height: 1.55; }
+.signup-friend { position: relative; width: min(46cqw, 11rem); aspect-ratio: 1; margin-inline: auto; pointer-events: none; }
+.signup-friend img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transform-origin: 50% 94%; }
+.signup-friend img[data-shown="true"] { opacity: 1; }
+
+.signup-shell form { width: 100%; min-width: 0; font-size: 1rem; }
+.signup-ways { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.signup-shell .signup-ways button { height: auto; min-height: 2.75rem; padding: 0.5rem 1rem; border-radius: 999px; background: transparent; font-size: 0.95rem; color: var(--muted-foreground); }
+.signup-shell .signup-ways button[aria-pressed="true"] { background: color-mix(in srgb, var(--navy) 13%, transparent); color: var(--foreground); }
+.signup-shell :is(input:not([type="checkbox"]), select, textarea) { width: 100%; min-width: 0; border: 0; border-bottom: 2px solid var(--navy); border-radius: 0; padding: 0.5rem 0; background: transparent; box-shadow: none; color: var(--navy); outline: none; }
+.signup-shell :is(input:not([type="checkbox"]), select) { height: auto; min-height: 3.75rem; font-size: clamp(1.25rem, 2.6cqw, 1.7rem); letter-spacing: -0.02em; }
+.signup-shell select { font-size: 1.05rem; }
+.signup-shell textarea { resize: vertical; font-size: 1.05rem; line-height: 1.5; }
+.signup-shell :is(input:not([type="checkbox"]), select, textarea):focus-visible { border-bottom-color: var(--ring); box-shadow: 0 2px 0 var(--ring); }
+.signup-shell :is(input, select, textarea):disabled { background: transparent; opacity: 0.6; }
+.signup-dial { padding-right: 0.4rem; font-size: clamp(1.25rem, 2.6cqw, 1.7rem); font-variant-numeric: tabular-nums; }
+.signup-note summary { display: inline-flex; min-height: 2.75rem; align-items: center; color: var(--navy); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.signup-note[open] summary { text-decoration: none; }
+.signup-done { outline: none; font-size: clamp(2rem, 4.4vw, 3.6rem); font-weight: 400; line-height: 1.02; letter-spacing: -0.045em; text-wrap: balance; }
+
 @container (min-width: 42rem) {
-  .signup-grid { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); }
-  .signup-card { padding: 1.75rem; border-radius: 2rem; }
+  .signup-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 2rem clamp(2.5rem, 8cqw, 6rem); align-items: center; }
+  .signup-friend { width: min(100%, 20rem); margin: 1.25rem 0 0 -1.5rem; }
 }
-
-/* Only the decorative stage clips. Fields, validation and focus rings remain in normal flow. */
-.signup-cells { position: relative; isolation: isolate; height: 10.5rem; overflow: hidden; pointer-events: none; }
-.signup-cells[data-confirmed="true"] { height: 17rem; margin-block: auto; }
-.signup-cells-halo { position: absolute; inset: 12% 5%; border-radius: 50%; background: radial-gradient(ellipse, var(--ivory), transparent 68%); opacity: 0.65; }
-.signup-cell-orbit { position: absolute; left: 50%; top: 50%; width: min(100%, 19rem); aspect-ratio: 1; transform: translate(-50%, -50%) scale(0.64); }
-.signup-cells[data-confirmed="true"] .signup-cell-orbit { transform: translate(-50%, -50%); }
-.signup-cell {
-  --cell-left: 49%; --cell-top: 47%; --cell-tilt: -12deg; --cell-delay: 0ms;
-  --cell-tone: var(--sky); --cell-light: var(--ivory);
-  position: absolute; left: var(--cell-left); top: var(--cell-top); width: 39%; aspect-ratio: 1.05;
-  transform: translate(-50%, -50%) rotate(var(--cell-tilt));
-}
-.signup-cell > span {
-  display: block; width: 100%; height: 100%; border-radius: 43% 57% 62% 38% / 51% 39% 61% 49%;
-  background: radial-gradient(ellipse at 28% 23%, color-mix(in srgb, var(--cell-light) 85%, transparent), transparent 60%), var(--cell-tone);
-  border: 1px solid color-mix(in srgb, var(--ivory) 65%, transparent);
-  box-shadow: inset -7px -10px 18px color-mix(in srgb, var(--navy) 12%, transparent), inset 3px 4px 10px color-mix(in srgb, var(--ivory) 65%, transparent), 0 10px 24px color-mix(in srgb, var(--navy) 7%, transparent);
-}
-.signup-cell > span::after {
-  content: ""; position: absolute; left: 30%; top: 28%; width: 28%; height: 32%; border-radius: 48% 52% 39% 61%;
-  background: color-mix(in srgb, var(--cell-light) 32%, transparent); border: 1px solid color-mix(in srgb, var(--cell-light) 25%, transparent);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--cell-light) 25%, transparent);
-}
-.signup-cell:nth-child(2) { --cell-left: 70%; --cell-top: 30%; --cell-tilt: 28deg; --cell-delay: 80ms; width: 28%; }
-.signup-cell:nth-child(3) { --cell-left: 27%; --cell-top: 31%; --cell-tilt: -36deg; --cell-delay: 160ms; --cell-tone: var(--navy); --cell-light: var(--sky); width: 29%; }
-.signup-cell:nth-child(4) { --cell-left: 29%; --cell-top: 68%; --cell-tilt: 18deg; --cell-delay: 120ms; width: 26%; }
-.signup-cell:nth-child(5) { --cell-left: 66%; --cell-top: 71%; --cell-tilt: 55deg; --cell-delay: 240ms; --cell-tone: var(--navy); --cell-light: var(--sky); width: 34%; }
-.signup-cell:nth-child(6) { --cell-left: 84%; --cell-top: 52%; --cell-tilt: -10deg; --cell-delay: 320ms; width: 13%; }
-.signup-cell:nth-child(7) { --cell-left: 47%; --cell-top: 15%; --cell-tilt: 35deg; --cell-delay: 400ms; width: 12%; }
-.signup-cell-check { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; transform: translate(-50%, -50%); border: 1px solid var(--ivory); border-radius: 50%; color: var(--navy); background: color-mix(in srgb, var(--ivory) 90%, transparent); box-shadow: 0 8px 24px color-mix(in srgb, var(--navy) 10%, transparent); }
-
-@keyframes signup-cell-unfold {
-  0% { left: 50%; top: 50%; opacity: 0; transform: translate(-50%, -50%) rotate(-35deg) scale(0.12); }
-  18% { opacity: 1; }
-  60% { left: var(--cell-left); top: var(--cell-top); transform: translate(-50%, -50%) rotate(calc(var(--cell-tilt) + 8deg)) scale(1.08); }
-  100% { left: var(--cell-left); top: var(--cell-top); opacity: 1; transform: translate(-50%, -50%) rotate(var(--cell-tilt)) scale(1); }
-}
-@keyframes signup-cell-membrane {
-  0%, 100% { border-radius: 43% 57% 62% 38% / 51% 39% 61% 49%; }
-  45% { border-radius: 63% 37% 41% 59% / 38% 61% 39% 62%; }
-  75% { border-radius: 38% 62% 56% 44% / 60% 42% 58% 40%; }
-}
-@keyframes signup-cell-arrive { from { opacity: 0; scale: 0.85; } to { opacity: 1; scale: 1; } }
 @media (prefers-reduced-motion: no-preference) {
-  .signup-cells[data-confirmed="true"] .signup-cell { animation: signup-cell-unfold 3600ms cubic-bezier(0.22, 1, 0.36, 1) var(--cell-delay) both; }
-  .signup-cells[data-confirmed="true"] .signup-cell > span { animation: signup-cell-membrane 4200ms ease-in-out both; }
-  .signup-cells[data-confirmed="true"] .signup-cell-check { animation: signup-cell-arrive 900ms ease-out 500ms both; }
-  .signup-cells[data-confirmed="true"] .signup-cells-halo { animation: signup-cell-arrive 2400ms ease-out both; }
+  .signup-friend img[data-shown="true"] { animation: signup-hop 420ms cubic-bezier(0.3, 1.5, 0.5, 1); }
 }
+@keyframes signup-hop { 0% { transform: scale(1.05, 0.9); } 45% { transform: translateY(-4%) scale(0.98, 1.04); } 100% { transform: none; } }

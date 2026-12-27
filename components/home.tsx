@@ -8,6 +8,7 @@ import { NotifyForm } from "@/components/notify-form";
 import { detectCrisis } from "@/lib/crisis";
 import { beatTop, buildFilm, FILM_BEATS, FILM_STOPS, flyPast, SCREENS_PER_BEAT } from "@/lib/film";
 import { onLand, partTop, restOnStops, stopGlide, travel } from "@/lib/travel";
+import { strikeLetters } from "@/lib/strike";
 import "./home.css";
 
 const CELL = "M36 181C22 96 112 27 194 44C260 58 292 19 357 61C432 109 466 170 426 244C393 302 366 351 289 355C206 359 163 387 99 330C48 283 46 242 36 181Z";
@@ -98,6 +99,14 @@ export function Home() {
     return () => { disposed = true; still.removeEventListener("change", configure); cleanup(); };
   }, [locale]);
 
+  // What the visitor types hits the page, and the two friends feel it.
+  const typed = useRef("");
+  useBrowserLayout(() => {
+    const title = stage.current!.querySelector<HTMLElement>(".film-title")!;
+    strikeLetters(Array.from(title.querySelectorAll<HTMLElement>("h1 .film-arrive")), typed.current, words, [title, stage.current!.querySelector('[data-actor="duo"]')]);
+    typed.current = words;
+  }, [words]);
+
   // The opening phrase is its own reel, because the visitor may have rewritten it.
   useEffect(() => {
     wordsRef.current = words;
@@ -140,7 +149,7 @@ export function Home() {
         <section data-scene="doors" className="film-scene">
           <div className="film-title" data-length={headline.length > 90 ? "long" : headline.length > 24 ? "medium" : "short"}>
             <h1><Letters text={headline} entrance /></h1>
-            <textarea value={words} maxLength={160} rows={1} aria-label={t("Écrire ici, si tu veux", "Write here, if you like")} aria-describedby="film-hint" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go"
+            <textarea data-struck="" value={words} maxLength={160} rows={1} aria-label={t("Écrire ici, si tu veux", "Write here, if you like")} aria-describedby="film-hint" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go"
               onChange={event => setWords(event.target.value.replace(/\n/g, " "))}
               onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.blur(); letGo(); } }} />
           </div>

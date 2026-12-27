@@ -1,67 +1,76 @@
-/* Discovery-only refinements: safe when Next retains this stylesheet on navigation. */
-.discovery-page #parcours .discovery-roadmap-list {
-  display: block;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+/* Discover speaks the home's language: large words, three worlds, and plushes moved by the scroll. */
+.discovery-page { --gutter: clamp(20px, 4.5vw, 72px); }
+.discovery-page .world { position: relative; padding: clamp(90px, 13vw, 190px) var(--gutter) clamp(110px, 15vw, 220px); background: var(--world); color: var(--navy); }
+.discovery-page .world-hero { --world: var(--background); display: grid; min-height: calc(100svh - 72px); grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: 24px; padding-block: 24px clamp(90px, 9vw, 130px); }
+.discovery-page .world-sky { --world: var(--sky); }
+.discovery-page .world-sky { --muted-foreground: color-mix(in srgb, var(--navy) 88%, var(--sky)); --destructive: color-mix(in srgb, brown 72%, var(--navy)); }
+.discovery-page .world-paper { --world: var(--background); }
+.discovery-page .world-night { --world: var(--foreground); color: var(--ivory); text-align: center; }
+.discovery-page .hill { position: absolute; bottom: calc(100% - 1px); left: 0; width: 100%; height: clamp(36px, 7vw, 110px); fill: var(--world); pointer-events: none; }
 
-.discovery-page .discovery-roadmap-step {
-  position: relative;
-  display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr);
-  gap: 1.5rem;
-  padding-bottom: 3rem;
-}
+.discovery-page :is(.huge, .big) { font-weight: 400; letter-spacing: -0.05em; text-wrap: balance; }
+.discovery-page .huge { font-size: clamp(3.5rem, 8.6vw, 10rem); line-height: 0.96; }
+.discovery-page .big { max-width: 15em; font-size: clamp(2.4rem, 5.4vw, 6rem); line-height: 1; }
+.discovery-page .lead { max-width: 25em; margin-top: 1.6rem; font-size: clamp(1.1rem, 1.55vw, 1.45rem); line-height: 1.5; text-wrap: pretty; }
+.discovery-page .aside { max-width: 38em; margin-top: 0.9rem; font-size: 0.95rem; line-height: 1.6; opacity: 0.82; }
+.discovery-page .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 2.2rem; }
+.discovery-page .plain { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.discovery-page .home-button { display: inline-flex; min-height: 56px; align-items: center; border-radius: 28px; padding: 12px 28px; background: var(--navy); color: var(--ivory); }
 
-.discovery-page .discovery-roadmap-step:last-child { padding-bottom: 0; }
+.discovery-page .plush { position: relative; width: min(100%, 78svh); aspect-ratio: 1; margin-inline: auto; pointer-events: none; }
+.discovery-page .plush img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; }
+.discovery-page .plush img[data-shown="true"] { opacity: 1; }
 
-/* A quiet, slightly curved thread, not a completion meter. */
-.discovery-page .discovery-roadmap-step:not(:last-child)::before {
-  content: "";
-  position: absolute;
-  top: 2.75rem;
-  bottom: 0;
-  left: 1.375rem;
-  width: 1rem;
-  border-left: 1px solid var(--sky);
-  border-radius: 45% 0 0 55%;
-  pointer-events: none;
-}
+.discovery-page .moment { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 6vw, 110px); margin-top: clamp(48px, 6vw, 90px); }
+.discovery-page .moment:nth-of-type(even) > .plush { order: -1; }
+.discovery-page .moment .huge { font-size: clamp(4.2rem, 12.5vw, 14rem); margin-left: -0.05em; }
+.discovery-page .moment .plush { width: min(100%, 60svh); }
 
-.discovery-page .discovery-roadmap-step:nth-child(even)::before {
-  border-radius: 55% 0 0 45%;
-  transform: scaleX(-1) translateX(100%);
-}
+/* The path is a line of dots: the largest is where Nexo is today, the next ones are still far. */
+.discovery-page .path { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(32px, 7vw, 120px); }
+.discovery-page .path-intro { position: sticky; top: 120px; align-self: start; }
+.discovery-page .path-intro .aside { max-width: 24em; margin-top: 1.8rem; }
+.discovery-page .path ol { list-style: none; margin: 0; padding: 0; }
+.discovery-page .path li { --dot: 40px; position: relative; padding: 0 0 clamp(48px, 6vw, 84px) 76px; }
+.discovery-page .path li::before { content: ""; position: absolute; left: calc(20px - var(--dot) / 2); top: calc(34px - var(--dot) / 2); width: var(--dot); height: var(--dot); border-radius: 50%; background: var(--navy); }
+.discovery-page .path li:not(:last-child)::after { content: ""; position: absolute; left: 18px; top: 72px; bottom: 0; width: 4px; background: radial-gradient(circle, var(--navy) 1.6px, transparent 2px) 0 0 / 4px 18px; opacity: 0.45; }
+.discovery-page .path li:nth-child(2) { --dot: 28px; }
+.discovery-page .path li:nth-child(3) { --dot: 20px; }
+.discovery-page .path li:nth-child(4) { --dot: 14px; }
+.discovery-page .path li:nth-child(5) { --dot: 9px; }
+.discovery-page .path li:nth-child(n + 2)::before { background: var(--ring); }
+.discovery-page .path h3 { margin-top: 0.2rem; font-size: clamp(1.6rem, 2.7vw, 2.7rem); font-weight: 400; line-height: 1.08; letter-spacing: -0.04em; text-wrap: balance; }
+.discovery-page .path-text { max-width: 34em; margin-top: 0.9rem; font-size: 1.08rem; line-height: 1.6; }
 
-.discovery-page .discovery-roadmap-marker {
-  position: relative;
-  display: flex;
-  width: 2.75rem;
-  height: 2.75rem;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--sky);
-  border-radius: 43% 57% 51% 49% / 55% 44% 56% 45%;
-  background: var(--ivory);
-  color: var(--navy);
-}
+.discovery-page .world-night .big { margin-inline: auto; }
+.discovery-page .keeper { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: clamp(16px, 3vw, 56px); margin-block: clamp(24px, 4vw, 56px) 28px; }
+.discovery-page .keeper h3 { font-size: clamp(1.5rem, 2.4vw, 2.4rem); font-weight: 400; letter-spacing: -0.04em; line-height: 1.1; }
+.discovery-page .keeper p { max-width: 24em; margin: 0.9rem auto 0; line-height: 1.6; }
+.discovery-page .keeper .plush { width: min(100%, 56svh); }
 
-.discovery-page [data-roadmap-step="demo"] .discovery-roadmap-marker { background: var(--sky-soft); }
-.discovery-page [data-roadmap-step="classic-plush"] .discovery-roadmap-marker { background: var(--sage-soft); }
-.discovery-page :is(#roadmap, #inscription) { scroll-margin-top: 7rem; }
+.discovery-page .faq { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(32px, 7vw, 120px); }
+.discovery-page .faq .plush { width: min(100%, 22rem); margin: 20px 0 0; }
+.discovery-page .faq details { border-bottom: 1px solid color-mix(in srgb, var(--navy) 22%, transparent); }
+.discovery-page .faq summary { display: flex; min-height: 84px; align-items: center; justify-content: space-between; gap: 24px; padding-block: 18px; font-size: clamp(1.15rem, 1.7vw, 1.55rem); letter-spacing: -0.02em; line-height: 1.25; }
+.discovery-page .faq summary span { width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--navy); scale: 0.4; transition: scale 240ms ease-out; }
+.discovery-page .faq summary:hover span { scale: 0.65; }
+.discovery-page .faq details[open] summary span { scale: 1; }
+.discovery-page .faq details p { max-width: 40em; padding-bottom: 28px; line-height: 1.7; }
+/* A world arrives right under the header; its own padding leaves the air. */
+.discovery-page .world { scroll-margin-top: -56px; }
 
 @media (max-width: 767px) {
-  .discovery-page .discovery-roadmap-step { gap: 1rem; padding-bottom: 2.5rem; }
-  .discovery-page #possibilites .discovery-benefits { gap: 1.75rem; }
-  .discovery-page #possibilites .discovery-benefits article { padding: 1.5rem 0 0; }
-  .discovery-page :is(#roadmap, #inscription) { scroll-margin-top: 68px; }
+  .discovery-page .world { scroll-margin-top: -14px; }
+  .discovery-page :is(.world-hero, .moment, .path, .keeper, .faq) { grid-template-columns: minmax(0, 1fr); }
+  .discovery-page .world-hero { min-height: 0; padding-top: 36px; }
+  .discovery-page .moment:nth-of-type(even) > .plush { order: 0; }
+  .discovery-page .moment .huge { font-size: 21vw; }
+  .discovery-page :is(.moment, .keeper) .plush { width: min(76vw, 340px); }
+  .discovery-page .path-intro { position: static; }
+  .discovery-page .path li { padding-left: 60px; }
+  .discovery-page .faq .plush { width: 52vw; }
 }
 
-/* The roadmap is static; also remove inherited ornamental transitions here. */
 @media (prefers-reduced-motion: reduce) {
-  .discovery-page *, .discovery-page *::before, .discovery-page *::after {
-    animation: none;
-    transition: none;
-  }
+  .discovery-page *, .discovery-page *::before, .discovery-page *::after { animation: none; transition: none; }
 }

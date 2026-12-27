@@ -152,3 +152,9 @@ test("changing language clears old phone errors and revalidates in the current l
   assert.match(ui.form.errors.phone.message, /Select that country/);
   assert.equal(ui.calls.length, 0); assert.equal(ui.focus, "phone");
 });
+
+test("an empty contact asks for what is missing; two contacts ask for only one", () => {
+  const messages = value => makeSignupSchema("fr").safeParse({ email: "", phone: "", note: "", consent: true, ...value }).error.issues.map(issue => issue.message);
+  assert.deepEqual(messages({}), ["Écris ton adresse e-mail.", "Écris ton numéro de téléphone."]);
+  assert.match(messages({ email: "signup@example.invalid", phone: "+221771234567" })[0], /pas les deux/);
+});

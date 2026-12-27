@@ -14,3 +14,10 @@
   [data-discovery-menu] { display: none; }
   [data-landing-shell][data-route="/decouvrir"] > header > div > [role="group"] { margin-left: 0; }
 }
+[data-landing-shell][data-route="/decouvrir"] > header > div { max-width: none; padding-inline: clamp(20px, 4.5vw, 72px); }
+/* The narrowest phones: everything stays, only the air between shrinks. */
+@media (max-width: 359px) {
+  [data-landing-shell][data-route="/decouvrir"] > header > div { flex-wrap: nowrap; gap: 6px; padding-inline: 14px; }
+  [data-landing-shell][data-route="/decouvrir"] > header > div > div { gap: 8px; }
+  [data-landing-shell][data-route="/decouvrir"] > header [role="group"] button { min-width: 32px; }
+}

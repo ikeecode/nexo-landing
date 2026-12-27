@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import vm from "node:vm";
 import test from "node:test";
 import { createElement } from "react";
@@ -21,15 +21,12 @@ function load(file, imports) {
   } });
   return exports;
 }
-const { Icon } = load("../components/icon.tsx", {});
 const { DiscoveryRoadmap } = load("../components/discovery-roadmap.tsx", {
-  "next/link": { default: link }, "@/components/icon": { Icon },
+  "next/link": { default: link },
 });
 const { Discovery } = load("../components/discovery.tsx", {
   "next/link": { default: link },
-  "next/image": { default: ({ src, alt }) => createElement("img", { src, alt }) },
-  "@/components/icon": { Icon },
-  "@/components/product-preview": { ProductPreview: ({ locale }) => createElement("div", { "data-preview-locale": locale }) },
+  "@/components/plush": { NightWatch: () => null, Plush: ({ poses }) => createElement("div", { "data-plush": poses.join(" ") }) },
   "@/components/signup-form": { SignupForm: ({ locale }) => createElement("div", { "data-signup-locale": locale }) },
   "@/components/discovery-roadmap": { DiscoveryRoadmap },
   "./discovery.css": {},
@@ -100,8 +97,10 @@ for (const locale of ["fr", "en"]) {
     assert.equal(ids.length, new Set(ids).size);
     for (const id of ["contenu", "accueil", "possibilites", "parcours", "roadmap", "confidentialite", "faq", "inscription"]) assert.ok(ids.includes(id));
     for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(id), `Broken anchor: ${id}`);
-    for (const path of ["/experience", "/confidentialite", "/conditions", "/"]) assert.ok(html.includes(`href="${path}"`));
-    assert.match(html, new RegExp(`data-preview-locale="${locale}"`));
+    for (const path of ["/experience", "/confidentialite"]) assert.ok(html.includes(`href="${path}"`));
+    // Home, terms and the health notice live in the one shared footer.
+    assert.doesNotMatch(html, /<footer/);
+    for (const [, poses] of html.matchAll(/data-plush="([^"]+)"/g)) for (const pose of poses.split(" ")) assert.ok(existsSync(new URL(`../public/media/home/${pose}.webp`, import.meta.url)), pose);
     assert.equal([...html.matchAll(/data-signup-locale=/g)].length, 1);
     assert.match(html, new RegExp(`data-signup-locale="${locale}"`));
     assert.equal([...html.matchAll(/<details/g)].length, 6);
@@ -117,7 +116,6 @@ test("roadmap styles remain discovery-scoped, intrinsically vertical and motion-
   const css = read("../components/discovery.css");
   const selectors = css.replace(/\/\*[\s\S]*?\*\//g, "").match(/[^{}]+(?=\{)/g);
   for (const selector of selectors) assert.ok(selector.trim().startsWith(".discovery-page") || selector.trim().startsWith("@media"), selector);
-  assert.match(css, /grid-template-columns: 2\.75rem minmax\(0, 1fr\)/);
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.doesNotMatch(css, /@keyframes|100vw|overflow[^;]*hidden|#[\da-f]{3,8}\b/i);
   assert.doesNotMatch(read("../components/discovery-roadmap.tsx"), /useEffect|useState|fetch\(|localStorage|setTimeout|style=/);
