@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "build:vercel": "node scripts/check-vercel-env.mjs && next build"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -39,7 +40,7 @@
     "typescript": "^5"
   },
   "engines": {
-    "node": ">=22.18.0"
+    "node": "22.x"
   },
   "type": "module"
 }
