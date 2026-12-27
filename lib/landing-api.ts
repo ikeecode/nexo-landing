@@ -20,17 +20,17 @@ export function postJson(path: string, body: unknown, expected: number | readonl
 }
 export const configSchema = z.object({
   video_url: z.string().nullable(), privacy_contact: z.string().nullable(), controller_name: z.string().nullable(),
-  policy_version: z.literal(POLICY_VERSION), demo_enabled: z.boolean(), realtime_enabled: z.boolean().default(false),
+  policy_version: z.literal(POLICY_VERSION), demo_enabled: z.boolean(), realtime_enabled: z.boolean().default(false), agent_enabled: z.boolean().default(false),
 });
 export type LandingConfig = z.infer<typeof configSchema>;
-export const defaultConfig: LandingConfig = { video_url: null, privacy_contact: "ikeecode@gmail.com", controller_name: "Mahamadou KABA", policy_version: POLICY_VERSION, demo_enabled: false, realtime_enabled: false };
+export const defaultConfig: LandingConfig = { video_url: null, privacy_contact: "ikeecode@gmail.com", controller_name: "Mahamadou KABA", policy_version: POLICY_VERSION, demo_enabled: false, realtime_enabled: false, agent_enabled: false };
 export function errorMessage(error: unknown, locale: Locale): string {
   if (error instanceof ApiError && error.status === 429) return locale === "fr" ? "Trop de demandes. Réessaie dans quelques instants." : "Too many requests. Please try again shortly.";
   return locale === "fr" ? "Le service est indisponible ou la connexion a été interrompue. Rien n’est confirmé. Tu peux réessayer." : "The service is unavailable or the connection was interrupted. Nothing is confirmed. You can try again.";
 }
 export type SafeVideo = { kind: "file" | "youtube" | "vimeo"; url: string; origin: string };
 export function introductionVideo(raw: string | null, locale: Locale): SafeVideo {
-  return safeVideo(raw) ?? { kind: "file", url: `/media/video/nexo-video-${locale}.mp4`, origin: "" };
+  return safeVideo(raw) ?? { kind: "file", url: `/media/film/couverture-${locale}.mp4`, origin: "" };
 }
 export function safeVideo(raw: string | null): SafeVideo | null {
   if (!raw) return null;

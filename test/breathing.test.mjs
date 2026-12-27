@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { bindBreathingLifecycle, BreathingSession, breathingFrame, formatBreathingTime } from "../lib/breathing.ts";
+import { bindBreathingLifecycle, BreathingSession, breathingFrame, formatBreathingTime, settlingExpansion } from "../lib/breathing.ts";
+import { breathingScript, guideCues, SETTLE_SECONDS } from "../lib/guide-audio.ts";
 
 function setup() {
   let now = 0, id = 0;
@@ -123,7 +124,7 @@ test("locale/activity boundaries, reduced-motion guide, quiet accessible control
   assert.match(component, /motion.matches \? 0.45 : lastExpansion/);
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.match(component, /role="timer" aria-live="off"/);
-  assert.match(component, /role="status" aria-live="polite" aria-atomic="true"/);
+  assert.match(component, /role="status" aria-live=\{active && audible && !soundless \? "off" : "polite"\} aria-atomic="true"/);
   assert.match(component, /data-breathing-toggle[^\n]+w-44/);
   assert.match(component, /data-breathing-clock[^\n]+w-12 shrink-0 text-right[^\n]+sm:w-20/);
   assert.match(component, /const scale = 0\.69 \+ expansion \* 1\.51/);
@@ -142,4 +143,40 @@ test("locale/activity boundaries, reduced-motion guide, quiet accessible control
   assert.match(component, /without holding your breath/);
   assert.doesNotMatch(component + logic, /fetch\(|AudioContext|MediaRecorder|getUserMedia|setInterval|setTimeout/);
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|\.demo-panel|\.experience-shell/);
+});
+
+test("settling first: the clock waits, then a session of any length starts on an inhale", () => {
+  const env = setup(); env.session.start({ durationMs: 180_000, settleMs: 13_500 });
+  assert.equal(env.state().status, "settling"); assert.equal(env.state().remainingSeconds, 180);
+  env.session.start(); assert.equal(env.callbacks.size, 1);
+  env.advance(9300); const full = env.frames.at(-1).expansion;
+  env.advance(2100); assert.ok(env.frames.at(-1).expansion < full, "a first long breath out");
+  env.advance(2100);
+  assert.deepEqual(env.state(), { status: "running", phase: "inhale", remainingSeconds: 180, phaseSeconds: 4 });
+  assert.equal(env.frames.at(-1).expansion, 0);
+  env.advance(100_000); assert.equal(env.state().status, "running");
+  env.advance(80_000); assert.equal(env.state().status, "complete");
+  env.session.start({ settleMs: 5000 }); env.session.stop();
+  assert.equal(env.state().status, "stopped"); assert.equal(env.callbacks.size, 0);
+  assert.equal(settlingExpansion(0), 0);
+});
+
+test("eyes closed: every inhale and exhale is spoken on time, and no line covers the next", () => {
+  for (const cycles of [6, 18, 30]) {
+    const script = breathingScript(cycles);
+    assert.ok(script[0].at >= -SETTLE_SECONDS);
+    for (let cycle = 0; cycle < cycles; cycle++) {
+      assert.match(script.find(line => line.at === cycle * 10).cue, /^in-/);
+      assert.match(script.find(line => line.at === cycle * 10 + 4).cue, /^out-/);
+    }
+    assert.equal(script.at(-1).cue, "end");
+    for (const locale of ["fr", "en"]) script.forEach(({ at, cue }, index) => {
+      const [offset, seconds] = guideCues.breathing[locale][cue];
+      assert.ok(offset >= 0 && seconds > 0.5);
+      if (script[index + 1]) assert.ok(at + seconds < script[index + 1].at, `${locale} ${cue} at ${at}`);
+    });
+  }
+  for (const guide of ["breathing", "relaxation"]) for (const locale of ["fr", "en"])
+    assert.ok(readFileSync(new URL(`../public/audio/guide/${guide}-${locale}.mp3`, import.meta.url)).length > 100_000);
+  for (const locale of ["fr", "en"]) assert.equal(Object.keys(guideCues.relaxation[locale]).length, 8);
 });

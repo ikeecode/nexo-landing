@@ -4,7 +4,7 @@ import test from "node:test";
 import { adjacentExperienceStep, experienceSteps } from "../lib/experience-flow.ts";
 
 const experience = readFileSync(new URL("../components/experience.tsx", import.meta.url), "utf8");
-const stamp = readFileSync(new URL("../components/mood-stamp.tsx", import.meta.url), "utf8");
+const board = readFileSync(new URL("../components/word-board.tsx", import.meta.url), "utf8");
 const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 const provider = readFileSync(new URL("../components/landing-provider.tsx", import.meta.url), "utf8");
 const breathing = readFileSync(new URL("../components/breathing.tsx", import.meta.url), "utf8");
@@ -22,7 +22,7 @@ test("local video auto-starts, resets per language and fades into demo; remote e
   assert.match(video, /event.origin !== video.origin \|\| event.source !== frame.current\?\.contentWindow/);
   assert.match(video, /attachVideoAmbience\(player.current, canvas.current\)/);
   assert.match(video, /canvas ref=\{canvas\} width=\{64\} height=\{36\}/);
-  assert.match(experience, /onEnded=\{\(\) => go\("demo"\)\}/);
+  assert.match(experience, /stay=\{words\.length > 0\} onEnded=\{\(\) => go\("demo"\)\}/);
 });
 
 test("all four arrow keys traverse the experience without wrapping at either end", () => {
@@ -33,23 +33,22 @@ test("all four arrow keys traverse the experience without wrapping at either end
   }
 });
 
-test("submission immediately replaces the imprint with a timestamp captured once", () => {
-  assert.match(experience, /useState<MoodMoment \| null>\(null\)/);
-  assert.match(experience, /if \(text\) setMoment\(\{ id: nextMoment.current\+\+, text, createdAt: Date.now\(\) \}\)/);
+test("every submission joins the board, dated once, and nothing written is replaced", () => {
+  assert.match(provider, /keepWords\(\[\.\.\.wordsRef\.current, \{ id: nextWord\.current\+\+, text, createdAt: Date\.now\(\) \}\]\)/);
+  assert.match(experience, /addWord\(text\) !== "done"/);
   assert.match(experience, /setMood\(""\)/);
-  assert.doesNotMatch(experience, /MoodDrop|setMoments|chooseMoodExit|mood-cell-bud/);
-  assert.match(stamp, /new Date\(moment.createdAt\)/);
-  assert.doesNotMatch(stamp, /Date.now|setInterval|requestAnimationFrame|onPointer/);
+  assert.doesNotMatch(experience + board, /MoodStamp|localStorage|sessionStorage|fetch\(/);
 });
 
-test("the latest imprint survives steps and locale changes outside the video", () => {
-  assert.match(experience, /moment && <MoodStamp moment=\{moment\} locale=\{locale\}/);
+test("the board survives steps, pages and language, and stays one click away", () => {
+  assert.match(experience, /words\.length > 0 && step !== "video" && <BoardChip \/>/);
+  assert.match(experience, /words\.length > 0 && <WordBoard \/>/);
   assert.match(experience, /\(step === "mood" \|\| step === "video"\) && <section className="mood-composer/);
   const go = experience.slice(experience.indexOf("const go ="), experience.indexOf("function releaseMood"));
-  assert.doesNotMatch(go, /setMoment|setMood\(/);
-  assert.match(css, /\.experience-main:has\(\.mood-stamp-slot\) \{ padding-top: 112px;/);
-  assert.match(css, /\.mood-stamp-slot \{ position: relative;/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.mood-imprint \{ animation: none;/);
+  assert.doesNotMatch(go, /addWord|setMood\(/);
+  assert.match(provider, /<BoardDialog open=\{board\}/);
+  const boardCss = readFileSync(new URL("../components/word-board.css", import.meta.url), "utf8");
+  assert.match(boardCss, /@media \(prefers-reduced-motion: reduce\) \{ \.scrap\[data-word\] \{ animation: none;/);
 });
 
 test("video submit stays centered inside the shorter field, with reserved text space", () => {
@@ -91,23 +90,23 @@ test("consent appears only at home and settings links return there with focus", 
 test("demo starts at the companion scene and only mounts the chosen, enabled activity", () => {
   assert.match(demo, /useState<Activity \| null>\(null\)/);
   const hub = demo.slice(demo.indexOf('activity === null ?'), demo.indexOf('className="demo-toolbar'));
-  assert.match(hub, /src="\/images\/noir.webp"/);
+  assert.match(hub, /demo-bench/);
   assert.match(hub, /activities.map/);
   assert.match(hub, /onClick=\{\(\) => openActivity\(item\)\}/);
   assert.doesNotMatch(hub, /<ActivityPanel|<DemoChat|<Breathing|<Relaxation/);
-  assert.match(demo, /<DemoChat locale=\{locale\} onContinue=\{onChatContinue\} \/>/);
+  assert.match(demo, /<DemoChat locale=\{locale\} onContinue=\{onChatContinue\} saved=\{saved\} onSave=\{onSave\} onGesture=\{onGesture\} \/>/);
   assert.match(experience, /onChatContinue=\{\(\) => go\("waitlist"\)\}/);
   assert.doesNotMatch(demo, /function Conversation|MediaRecorder|transcribeDemoAudio/);
   assert.match(experience, /<DemoActivities locale=\{locale\} enabled=\{config\.demo_enabled\} realtimeEnabled=\{config\.realtime_enabled\}/);
-  assert.match(hub, /const unavailable = item === "voice" \? !realtimeEnabled : item === "chat" && !enabled;/);
-  assert.match(demo, /\(\(activity === "voice" && !realtimeEnabled\) \|\| \(activity === "chat" && !enabled\)\) \?/);
+  assert.match(hub, /const unavailable = item === "voice" \? !realtimeEnabled && !voiceStage : item === "chat" && !enabled;/);
+  assert.match(demo, /\(\(activity === "voice" && !realtimeEnabled && !voiceStage\) \|\| \(activity === "chat" && !enabled\)\) \?/);
   assert.match(demo, /activity === "breathing" \? <Breathing locale=\{locale\} \/> : activity === "relaxation" \? <Relaxation locale=\{locale\} \/>/);
   assert.match(breathing, /data-breathing-ui/);
   const relaxation = readFileSync(new URL("../components/relaxation.tsx", import.meta.url), "utf8");
   assert.match(relaxation, /sans micro ni envoi/);
   assert.doesNotMatch(demo, /AI demo|Démo avec une IA|t\.live/);
   assert.match(demo, /<ActivityPanel key=\{`\$\{activity\}-\$\{locale\}-\$\{generation\}`\}/);
-  assert.match(demo, /returnTo.current = activity; setActivity\(null\)/);
+  assert.match(demo, /returnTo.current = activity; change\(null\)/);
 });
 
 test("demo illustrations resolve to five local WebP exports and breathing keeps both poses ready", () => {

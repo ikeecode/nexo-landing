@@ -2,9 +2,18 @@
 
 `components/breathing.tsx` replaces the inline demo exercise. FR/EN copy, two eager-loaded local Ciel poses, a borderless organic guide, expressive phase text, one fixed 11rem action, and a remaining-time clock. The optional information disclosure contains gentle guidance and local-only/privacy details; Escape or its close button closes it and restores focus.
 
+## Eyes closed
+
+- `lib/guide-audio.ts` owns everything audible. `public/audio/guide/breathing-{fr,en}.mp3` holds Nexo's recorded lines (a synthetic voice, Muse `cove` / `blanket`, generated once and checked by transcription); `guideCues` says where each line sits.
+- After Begin: 13.5 s to settle (introduction, one free breath out), then every inhale and every exhale is spoken at its exact start. Between words, filtered air rises for 4 s and falls for 6 s over a faint chord, so the rhythm is audible without words. Phones that can vibrate pulse once to breathe in, twice to breathe out.
+- The whole session is scheduled on the audio clock at once, in the same tick as the visual session. If the sound cannot start within 5 s, the picture guides alone and the caption says so.
+- 1, 3 or 5 minutes. The voice can be cut and restored during a session.
+- The page turns dark while a session runs (`app/globals.css`, "Lights down") and light again at the end. A wake lock keeps the screen on; locking the phone or leaving the tab still stops the session.
+- Starting a guided moment ends a conversation with Nexo (`hushNexo`): never two voices, and the microphone goes off.
+
 ## Session
 
-- Nothing starts on mount. Begin starts a fresh 60-second session: six cycles of 4-second gentle inhalation and 6-second exhalation, without holds.
+- Nothing starts on mount. Begin starts a fresh session (60 seconds by default): six cycles per minute of 4-second gentle inhalation and 6-second exhalation, without holds.
 - Stop freezes the clock and visual immediately. Start again begins at 1:00, not midway through a breath. The button is navy initially, destructive while running, and sky after stopping or completing.
 - The total countdown has its own fixed-width slot (3rem on mobile, 5rem from 640px); changing digit widths cannot move the action button.
 - The aura grows from ×0.69 to ×2.2 during inhalation, well beyond Ciel and behind the written guide, then contracts during exhalation. Its opacity decreases as it expands, preserving text contrast. Only the decorative SVG overflows its stage. The breathing panel and demo wrapper allow horizontal paint beyond their edges, avoiding a straight cut through the enlarged aura. Vertical clipping protects navigation and controls; the outer fullscreen shell still clips at the viewport without adding scroll.
@@ -12,7 +21,7 @@
 - Delayed frames catch up to elapsed time. The final frame contracts the guide and cancels further scheduling. Duplicate starts and stale callbacks cannot create another loop.
 - Hidden tabs and `pagehide` stop the session, with no automatic resume. Activity, locale, experience-step navigation and unmount dispose the RAF and event listeners. Locale is also an explicit component key.
 - Reduced motion keeps the organic guide static, removes pose transitions, and retains the written phase/countdowns. Live preference changes are supported. The phase alone is politely announced; neither countdown repeatedly interrupts assistive technology.
-- No audio, microphone, network request, persistent storage, dependency, or backend is involved.
+- No microphone, persistent storage, dependency, or backend is involved. The only request is the guide recording served by this site.
 
 ## Shared fullscreen fitting contract
 

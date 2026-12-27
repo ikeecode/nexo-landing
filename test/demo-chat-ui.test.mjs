@@ -169,8 +169,9 @@ for (const [locale, send, clear, plural, singular, continueLabel] of [
     assert.equal(count(), 15);
     assert.ok(counterText().includes(plural));
     assert.equal(h.all(node => node.props?.role === "timer").length, 0);
-    assert.match(h.find(node => node.props?.["data-chat-counter"] === true).props.className, /sm:order-2/);
-    assert.match(h.find(node => node.props?.["data-chat-counter"] === true).props.className, /lg:pl-10/);
+    const lit = () => h.all(node => node.type === "i" && node.props["data-on"]).length;
+    const spoken = () => h.find(node => node.props?.["data-chat-remaining"] === true).props.className;
+    assert.equal(lit(), 15); assert.equal(spoken(), "sr-only", "the number stays quiet until the end is near");
     for (let i = 0; i < 15; i++) {
       assert.equal(continued, 0, "completion never navigates automatically");
       h.formState.content = `Hello ${i}`; h.render(); h.submit(); await flush();
@@ -178,7 +179,8 @@ for (const [locale, send, clear, plural, singular, continueLabel] of [
       assert.equal(count(), 15 - i, "streamed tokens do not consume a reply");
       if (i === 14) assert.ok(counterText().includes(singular));
       h.calls[i].resolve(`Reply ${i}`); await flush(); h.render();
-      assert.equal(count(), 14 - i);
+      assert.equal(count(), 14 - i); assert.equal(lit(), 14 - i);
+      assert.equal(spoken(), 14 - i <= 3 ? "" : "sr-only");
     }
     assert.equal(h.calls[14].messages.length, 29);
     assert.equal(h.all(node => node.type === "li").length, 30);
@@ -220,4 +222,50 @@ test("chat has no countdown implementation; request timeouts are not a conversat
   const source = readFileSync(new URL("../components/demo-chat.tsx", import.meta.url), "utf8");
   const session = readFileSync(new URL("../lib/demo-chat.ts", import.meta.url), "utf8");
   assert.doesNotMatch(source + session, /setInterval|setTimeout|Date\.now|performance\.now|role=\"timer\"|remainingSeconds/);
+});
+
+const offers = h => h.all(node => node.props?.className === "nexo-chat-offer").map(node => node.props.children);
+async function exchange(h, text) { h.type(text); h.submit(); await flush(); h.render(); h.calls.at(-1).resolve("Je suis là."); await flush(); h.render(); }
+
+test("Nexo offers a gesture that fits the last words, and sews them only on request", async () => {
+  const opened = [];
+  const h = await ui("fr", undefined, { props: { onGesture: activity => opened.push(activity) } });
+  await exchange(h, "Je suis trop stressé");
+  assert.deepEqual(offers(h), ["On respire une minute ?", "Coudre mes mots à mon tableau"]);
+  h.find(node => node.props?.children === "On respire une minute ?").props.onClick();
+  assert.deepEqual(opened, ["breathing"]); assert.deepEqual(h.site.words, []);
+  h.find(node => node.props?.children === "Coudre mes mots à mon tableau").props.onClick(); h.render();
+  assert.deepEqual(h.site.words, ["Je suis trop stressé"]); assert.deepEqual(offers(h), ["On respire une minute ?"]);
+  await exchange(h, "Je suis épuisé"); assert.equal(offers(h)[0], "On relâche tout, deux minutes ?");
+  await exchange(h, "J’ai vu un film"); assert.deepEqual(offers(h), ["Coudre mes mots à mon tableau"]);
+  h.unmount();
+});
+
+test("distress opens help at once, keeps the help button, and never offers an exercise", async () => {
+  const h = await ui("fr", undefined, { props: { onGesture() {} } });
+  h.type("je suis stressé, je veux mourir"); h.submit(); await flush();
+  assert.equal(h.site.help, 1); assert.equal(h.calls.length, 1, "Nexo still answers");
+  h.calls[0].resolve("Je suis là."); await flush(); h.render();
+  assert.deepEqual(offers(h), ["Voir les numéros d’aide"]);
+  h.unmount();
+});
+
+test("the conversation survives a visit to another activity, in the same language only", async () => {
+  let saved = null;
+  const h = await ui("fr", undefined, { props: { onSave: chat => { saved = chat; } } });
+  await exchange(h, "Bonjour"); h.effects(); h.unmount();
+  assert.equal(saved.messages.length, 2);
+  const back = await ui("fr", undefined, { props: { saved } });
+  assert.equal(back.all(node => node.type === "li").length, 2);
+  back.type("Encore"); back.submit(); await flush();
+  assert.equal(back.calls[0].messages.length, 3, "Nexo remembers the earlier turns");
+  back.unmount();
+  const other = await ui("en", undefined, { props: { saved } });
+  assert.equal(other.all(node => node.type === "li").length, 0); other.unmount();
+});
+
+test("the microphone next to the field appears only when Nexo's voice is available", async () => {
+  const without = await ui(); assert.equal(without.button("Parler à voix haute"), undefined); without.unmount();
+  const h = await ui("fr", undefined, { agent: true });
+  h.button("Parler à voix haute").props.onClick(); assert.equal(h.site.voice, 1); h.unmount();
 });

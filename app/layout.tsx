@@ -11,8 +11,8 @@ const lexend = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Nexo — Un peu d’espace pour toi",
-  description: "Découvrir Nexo ou prendre un instant pour soi. Deux portes, une expérience à ton rythme, et une liste d’attente facultative.",
+  title: "Nexo. Tu peux ne rien dire.",
+  description: "Un compagnon pour les jours où c’est dur de parler. Il écoute, sans juger et sans rien exiger. Application en préparation.",
   robots: { index: false, follow: false },
   icons: { icon: "/icon.svg" },
 };

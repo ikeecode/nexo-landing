@@ -1,21 +1,24 @@
 "use client";
 
 import Image from "next/image";
-import { Info, Play, Square, Volume2 } from "lucide-react";
+import { Info, MessageCircle, MessageCircleOff, Play, Square, Volume2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { hushNexo, relaxationVoice } from "@/lib/guide-audio";
 import { cn } from "@/lib/utils";
 import { formatRelaxationTime, initialRelaxationState, relaxationPhrases, RelaxationSession, type RelaxationState } from "@/lib/relaxation";
 
 const copy = {
   fr: {
     title: "Un peu de calme, pour toi.", remaining: "Temps restant", start: "Commencer avec le son", stop: "Arrêter", restart: "Recommencer avec le son", retry: "Réessayer avec le son", volume: "Volume", info: "À propos du son", startShort: "Commencer", restartShort: "Recommencer", retryShort: "Réessayer",
-    notice: "Son doux créé sur ton appareil · sans micro ni envoi. Arrêt à 2 minutes ou si tu quittes cet onglet.",
+    voiceOn: "Remettre la voix", voiceOff: "Couper la voix",
+    notice: "Ambiance créée sur ton appareil, voix de synthèse de Nexo enregistrée à l’avance · sans micro ni envoi. Arrêt à 2 minutes ou si tu quittes cet onglet.",
     idle: "Installe-toi, à faible volume.", starting: "Le son s’installe…", playing: "Rien à faire. Juste être là.", stopping: "Le son s’éteint…", stopped: "La pause est arrêtée. Reviens quand tu veux.", complete: "Deux minutes pour toi. À ton rythme, la suite.", error: "Le son n’a pas pu continuer. Tu peux réessayer.",
   },
   en: {
     title: "A little calm, just for you.", remaining: "Time remaining", start: "Start with sound", stop: "Stop", restart: "Start again with sound", retry: "Retry with sound", volume: "Volume", info: "About the sound", startShort: "Begin", restartShort: "Start again", retryShort: "Try again",
-    notice: "Gentle sound made on your device · no microphone or sending. Stops at 2 minutes or when you leave this tab.",
+    voiceOn: "Turn the voice on", voiceOff: "Turn the voice off",
+    notice: "Ambience made on your device, Nexo’s synthetic voice recorded in advance · no microphone or sending. Stops at 2 minutes or when you leave this tab.",
     idle: "Settle in, with the volume low.", starting: "The sound is settling in…", playing: "Nothing to do. Just be here.", stopping: "The sound is fading…", stopped: "Your pause has stopped. Come back when you like.", complete: "Two minutes for you. Take the next at your pace.", error: "The sound could not continue. You can try again.",
   },
 };
@@ -30,7 +33,8 @@ function RelaxationMoment({ locale }: { locale: "fr" | "en" }) {
   const id = useId();
   const session = useRef<RelaxationSession | null>(null);
   const [state, setState] = useState<RelaxationState>(initialRelaxationState);
-  const [volume, setVolume] = useState(20);
+  const [volume, setVolume] = useState(35);
+  const [spoken, setSpoken] = useState(true);
   const active = state.status === "starting" || state.status === "playing";
   useEffect(() => {
     const stopHidden = () => { if (document.visibilityState === "hidden") void session.current?.stop(true); };
@@ -48,8 +52,10 @@ function RelaxationMoment({ locale }: { locale: "fr" | "en" }) {
   function toggle() {
     if (active) { void session.current?.stop(); return; }
     if (document.visibilityState === "hidden" || state.status === "stopping") return;
-    if (!session.current) session.current = new RelaxationSession(setState);
+    if (!session.current) session.current = new RelaxationSession(setState, { loadVoice: context => relaxationVoice(context, locale) });
     session.current.setVolume(volume);
+    session.current.setSpoken(spoken);
+    hushNexo();
     void session.current.start();
   }
 
@@ -87,6 +93,7 @@ function RelaxationMoment({ locale }: { locale: "fr" | "en" }) {
             setVolume(next); session.current?.setVolume(next);
           }} />
         </div>
+        <button data-relaxation-voice type="button" aria-pressed={!spoken} aria-label={spoken ? t.voiceOff : t.voiceOn} title={spoken ? t.voiceOff : t.voiceOn} className="grid size-11 place-items-center rounded-full text-navy focus-visible:ring-2 focus-visible:ring-ring" onClick={() => { session.current?.setSpoken(!spoken); setSpoken(!spoken); }}>{spoken ? <MessageCircle aria-hidden="true" className="size-5" /> : <MessageCircleOff aria-hidden="true" className="size-5" />}</button>
         <details data-relaxation-info className="relative">
           <summary aria-label={t.info} title={t.info} className="grid size-11 list-none place-items-center rounded-full text-muted-foreground hover:text-navy focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"><Info aria-hidden="true" className="size-4" /></summary>
           <p className="absolute right-0 bottom-full z-10 mb-2 w-60 rounded-xl border border-border bg-background p-4 text-xs leading-6 text-muted-foreground">{t.notice}</p>

@@ -15,6 +15,12 @@ export type VoiceWaveform = {
   sampleRate: number;
 };
 
+/** What the companion session adds to plain voice: words to show, and requests to act on the page. */
+export type AgentEvent =
+  | { type: "heard" | "said"; text: string }
+  | { type: "action"; id: string; name: string; args: Record<string, unknown> };
+export type AgentView = { page: string; step: string | null; words: number; locale: "fr" | "en" };
+
 export type RealtimeVoiceOptions = {
   locale: "fr" | "en";
   consent: boolean;
@@ -22,12 +28,17 @@ export type RealtimeVoiceOptions = {
   onState: (state: VoiceState) => void;
   /** Borrowed samples, refreshed in place on each frame; never persisted or transmitted. */
   onWaveform?: (waveform: VoiceWaveform) => void;
+  /** Companion mode: longer session, and the server may propose actions. Absent, any such message is an error. */
+  onAgent?: (event: AgentEvent) => void;
+  /** The server heard distress. Without this, plain voice ignores the alert rather than cutting the user off. */
+  onCrisis?: () => void;
 };
 
 type Item = { id: string; played: number; done: boolean };
 type Playback = { item: Item; start: number; end: number; node: AudioBufferSourceNode };
 const RATE = 24_000;
 const MAX_SECONDS = 120;
+const AGENT_SECONDS = 300;
 const MAX_SOCKET_BYTES = 64 * 1024;
 const MAX_MESSAGE_CHARS = 132_000;
 // Replies can arrive faster than they play; bound memory by the session budget, not network pace.
@@ -57,7 +68,8 @@ function safely(action: () => void) {
 /** One-shot session. Call start directly from a consented user gesture; stop on UI unmount. */
 export class RealtimeVoiceSession {
   private readonly options: RealtimeVoiceOptions;
-  private state: VoiceState = { status: "idle", muted: false, remainingSeconds: MAX_SECONDS };
+  private readonly maxSeconds: number;
+  private state: VoiceState;
   private terminal = false;
   private ready = false;
   private context?: AudioContext;
@@ -79,7 +91,7 @@ export class RealtimeVoiceSession {
   private generation = 0;
   private wallStart = 0;
   private monotonicStart = 0;
-  private budgetSeconds = MAX_SECONDS;
+  private budgetSeconds: number;
   private phaseTimer?: ReturnType<typeof setTimeout>;
   private deadlineTimer?: ReturnType<typeof setTimeout>;
   private tickTimer?: ReturnType<typeof setInterval>;
@@ -90,6 +102,8 @@ export class RealtimeVoiceSession {
 
   constructor(options: RealtimeVoiceOptions) {
     this.options = { ...options };
+    this.maxSeconds = this.budgetSeconds = options.onAgent ? AGENT_SECONDS : MAX_SECONDS;
+    this.state = { status: "idle", muted: false, remainingSeconds: this.maxSeconds };
   }
 
   start(): Promise<void> {
@@ -126,7 +140,7 @@ export class RealtimeVoiceSession {
     }, () => { if (!this.terminal) this.fail("unsupported"); });
     if (typeof document !== "undefined") document.addEventListener("visibilitychange", this.onHidden);
     if (typeof window !== "undefined") window.addEventListener("pagehide", this.onPageHide);
-    this.deadlineTimer = setTimeout(() => this.end("time_limit"), MAX_SECONDS * 1000);
+    this.deadlineTimer = setTimeout(() => this.end("time_limit"), this.maxSeconds * 1000);
     this.tickTimer = setInterval(() => this.tick(), 250);
     this.armPhase(15_000);
     this.publish({ status: "connecting" });
@@ -243,7 +257,7 @@ export class RealtimeVoiceSession {
       this.armPhase(10_000);
       socket.onopen = () => {
         if (!this.checkDeadline() || this.socket !== socket) { safely(() => socket.close()); return; }
-        this.send({ type: "start", locale: this.options.locale, consent: true });
+        this.send({ type: "start", locale: this.options.locale, consent: true, ...(this.options.onAgent ? { agent: true } : {}) });
       };
       socket.onmessage = (event: MessageEvent<unknown>) => {
         if (this.socket === socket && this.checkDeadline()) this.receive(event.data);
@@ -305,7 +319,7 @@ export class RealtimeVoiceSession {
     }
     if (message.type === "ready") {
       if (this.ready || !Number.isInteger(message.max_seconds) ||
-          typeof message.max_seconds !== "number" || message.max_seconds < 1 || message.max_seconds > MAX_SECONDS) {
+          typeof message.max_seconds !== "number" || message.max_seconds < 1 || message.max_seconds > this.maxSeconds) {
         this.fail("protocol"); return;
       }
       this.budgetSeconds = message.max_seconds;
@@ -339,8 +353,32 @@ export class RealtimeVoiceSession {
         this.tick();
         break;
       }
-      default: this.fail("protocol");
+      default: if (!this.receiveAgent(message)) this.fail("protocol");
     }
+  }
+
+  private receiveAgent(message: Record<string, unknown>): boolean {
+    if (message.type === "crisis") { safely(() => this.options.onCrisis?.()); return true; }
+    const notify = this.options.onAgent;
+    if (!notify) return false;
+    if ((message.type === "heard" || message.type === "said") && typeof message.text === "string") {
+      const event = { type: message.type, text: message.text.slice(0, 600) } as const;
+      safely(() => notify(event));
+    } else if (message.type === "action" && itemId(message.id) && typeof message.name === "string" && record(message.args)) {
+      const event = { type: "action", id: message.id, name: message.name, args: message.args } as const;
+      safely(() => notify(event));
+    } else return false;
+    return true;
+  }
+
+  /** Tells the server how an action ended. Only a fixed reason leaves the page, never its content. */
+  answer(id: string, reason: "done" | "unavailable" | "refused" | "empty"): void {
+    if (this.ready && !this.terminal && this.options.onAgent) this.send({ type: "action_result", id, reason });
+  }
+
+  /** Where the user is. Counts only: the words on the board are never sent. */
+  look(view: AgentView): void {
+    if (this.ready && !this.terminal && this.options.onAgent) this.send({ type: "view", ...view });
   }
 
   /** Output position, not scheduled buffer duration. Fallback subtracts device/render latency. */

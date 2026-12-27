@@ -10,17 +10,17 @@ function setup() {
   return { ...env, states, session, state: () => states.at(-1) };
 }
 
-test("monotonic deadline clamps time and maps five original bilingual slides", () => {
+test("monotonic deadline clamps time and maps eight original bilingual slides", () => {
   assert.deepEqual(relaxationTime(120000, -1000), { remainingSeconds: 120, phrase: 0 });
-  assert.deepEqual(relaxationTime(120000, 23999), { remainingSeconds: 97, phrase: 0 });
-  assert.deepEqual(relaxationTime(120000, 24000), { remainingSeconds: 96, phrase: 1 });
-  assert.deepEqual(relaxationTime(120000, 96000), { remainingSeconds: 24, phrase: 4 });
-  assert.deepEqual(relaxationTime(120000, 130000), { remainingSeconds: 0, phrase: 4 });
+  assert.deepEqual(relaxationTime(120000, 14999), { remainingSeconds: 106, phrase: 0 });
+  assert.deepEqual(relaxationTime(120000, 15000), { remainingSeconds: 105, phrase: 1 });
+  assert.deepEqual(relaxationTime(120000, 105000), { remainingSeconds: 15, phrase: 7 });
+  assert.deepEqual(relaxationTime(120000, 130000), { remainingSeconds: 0, phrase: 7 });
   assert.equal(formatRelaxationTime(120), "2:00");
   assert.equal(formatRelaxationTime(9), "0:09");
   assert.equal(formatRelaxationTime(0), "0:00");
   for (const phrases of Object.values(relaxationPhrases)) {
-    assert.equal(phrases.length, 5); assert.equal(new Set(phrases).size, 5);
+    assert.equal(phrases.length, 8); assert.equal(new Set(phrases).size, 8);
     assert.ok(phrases.every(phrase => phrase.length < 65));
   }
 });
@@ -36,8 +36,8 @@ test("explicit start creates one locally synthesized bed with audio-thread fade 
   assert.deepEqual(envelope.gain.events, [["set", 0, 0], ["ramp", 1, 1.2], ["set", 1, 118.8], ["ramp", 0, 120]]);
   assert.deepEqual(level.gain.events[0], ["set", 0.024, 0]);
   const sources = env.contexts[0].nodes.filter(node => node.oscillator);
-  assert.equal(sources.length, 4);
-  assert.deepEqual(sources.map(node => node.frequency.value), [174, 0.065, 261, 0.083]);
+  assert.equal(sources.length, 5);
+  assert.deepEqual(sources.map(node => node.frequency.value), [174, 0.065, 261, 0.083, 1 / 12]);
   assert.ok(sources.every(node => node.starts[0] === 0 && node.stops[0] === 120));
   env.session.setVolume(40);
   assert.deepEqual(level.gain.events.at(-1), ["target", 0.048, 0, 0.15]);
@@ -53,9 +53,9 @@ test("delayed ticks catch up without drift, bounded React updates, finish and re
   const count = env.states.length;
   env.advance(250); env.advance(250);
   assert.equal(env.states.length, count, "no subsecond state emissions");
-  env.advance(23500);
-  assert.deepEqual(env.state(), { status: "playing", remainingSeconds: 96, phrase: 1 });
-  env.advance(96000); await flush();
+  env.advance(14500);
+  assert.deepEqual(env.state(), { status: "playing", remainingSeconds: 105, phrase: 1 });
+  env.advance(105000); await flush();
   assert.equal(env.state().status, "complete"); assert.equal(env.state().remainingSeconds, 0);
   assert.equal(env.timers.size, 0);
   await env.session.start();
@@ -127,4 +127,28 @@ test("unsupported audio, partial graph errors and interrupted output clean up an
   await flush(); assert.equal(env.state().status, "error");
   assert.equal(active.state, "closed"); assert.equal(env.timers.size, 0);
   await env.session.start(); await env.session.dispose();
+});
+
+test("the voice says one line per phrase, can be silenced, and stops with the session", async () => {
+  const env = audioHarness(), states = [];
+  const lines = relaxationPhrases.fr.map((_, index) => ({ buffer: {}, offset: index * 3, seconds: 2 }));
+  const session = new RelaxationSession(state => states.push(state), { ...env.deps, loadVoice: async () => lines });
+  await session.start(); await flush();
+  const spoken = env.contexts[0].nodes.filter(node => node.played?.length === 3);
+  assert.deepEqual(spoken.map(node => node.played[0]), lines.map((_, index) => index * 15 + 1.4));
+  const voice = spoken[0].connections[0];
+  session.setSpoken(false); assert.equal(voice.gain.events.at(-1)[1], 0);
+  session.setSpoken(true); assert.ok(voice.gain.events.at(-1)[1] > 0.5);
+  session.setVolume(0); assert.equal(voice.gain.events.at(-1)[1], 0, "volume at zero silences everything");
+  await session.stop(true);
+  assert.ok(spoken.every(node => node.disconnected && node.stops.length === 1));
+  assert.ok(voice.disconnected);
+});
+
+test("a missing voice leaves the ambience and the written lines", async () => {
+  const env = audioHarness(), states = [];
+  const session = new RelaxationSession(state => states.push(state), { ...env.deps, loadVoice: async () => { throw Error("offline"); } });
+  await session.start(); await flush();
+  assert.equal(states.at(-1).status, "playing");
+  await session.dispose();
 });

@@ -31,6 +31,8 @@ type Dependencies = {
   getVisitor?: typeof getChatVisitorId;
   onSettled?: () => void;
   reveal?: typeof createChatTextReveal;
+  /** Finished turns kept while the visitor was in another activity. */
+  initial?: Pick<ChatState, "messages" | "consent"> | null;
 };
 
 /** Owns requests and transient turns. Only the server can grant remaining replies. */
@@ -44,9 +46,10 @@ export class DemoChatSession {
   private disposed = false;
   private readonly locale: DemoLocale;
   private readonly onState: (state: ChatState) => void;
-  private readonly deps: Required<Dependencies>;
+  private readonly deps: Required<Omit<Dependencies, "initial">>;
 
-  constructor(locale: DemoLocale, onState: (state: ChatState) => void, deps: Dependencies = {}) {
+  constructor(locale: DemoLocale, onState: (state: ChatState) => void, { initial, ...deps }: Dependencies = {}) {
+    if (initial) this.state = { ...this.state, messages: initial.messages, consent: initial.consent };
     this.locale = locale;
     this.onState = onState;
     this.deps = { send: sendDemoChat, getQuota: getDemoChatQuota, getVisitor: getChatVisitorId, onSettled: () => {}, reveal: createChatTextReveal, ...deps };

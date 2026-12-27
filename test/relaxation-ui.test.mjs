@@ -10,7 +10,7 @@ const source = readFileSync(new URL("../components/relaxation.tsx", import.meta.
 function mount(locale = "fr") {
   const env = audioHarness();
   const slots = [], effects = [], listeners = new Map();
-  let cursor = 0, tree;
+  let cursor = 0, hushed = 0, tree;
   const document = {
     visibilityState: "visible",
     addEventListener(name, callback) { listeners.set(name, callback); },
@@ -34,7 +34,8 @@ function mount(locale = "fr") {
   }
   const imports = {
     react, "react/jsx-runtime": { jsx, jsxs: jsx }, "next/image": { default: "Image" },
-    "lucide-react": { Info: "Info", Play: "Play", Square: "Square", Volume2: "Volume2" }, "@/components/ui/button": { Button: "Button" },
+    "lucide-react": { Info: "Info", MessageCircle: "MessageCircle", MessageCircleOff: "MessageCircleOff", Play: "Play", Square: "Square", Volume2: "Volume2" }, "@/components/ui/button": { Button: "Button" },
+    "@/lib/guide-audio": { hushNexo() { hushed++; }, relaxationVoice: async () => [] },
     "@/lib/utils": { cn: (...values) => values.filter(Boolean).join(" ") },
     "@/lib/relaxation": { ...relaxation, RelaxationSession: Session },
   };
@@ -50,7 +51,7 @@ function mount(locale = "fr") {
     found.push(node); nodes(node.props?.children, found); return found;
   }
   const ui = {
-    ...env, document, listeners, exports, wrapper,
+    ...env, hushed: () => hushed, document, listeners, exports, wrapper,
     render() { cursor = 0; tree = wrapper.type(wrapper.props); effects.splice(0).forEach(effect => effect()); return tree; },
     all: () => nodes(tree),
     find: predicate => nodes(tree).find(predicate),
@@ -77,16 +78,17 @@ for (const locale of ["fr", "en"]) {
     const range = ui.find(n => n.type === "input");
     assert.equal(range.props.type, "range");
     assert.ok(ui.find(n => n.type === "label" && n.props.htmlFor === range.props.id));
-    assert.equal(range.props["aria-valuetext"], "20%");
+    assert.equal(range.props["aria-valuetext"], "35%");
     assert.equal(ui.find(n => n.type === "svg").props["aria-hidden"], "true");
     const portrait = ui.find(n => n.type === "Image");
     ui.toggle(); ui.toggle(); await flush(); ui.render();
     assert.equal(ui.contexts.length, 1);
+    assert.ok(ui.hushed() > 0, "the conversation steps aside");
     assert.equal(ui.find(n => "data-relaxation-ui" in n.props).props["data-state"], "playing");
     assert.deepEqual(ui.find(n => n.type === "Image"), portrait, "portrait never animates/rekeys between states");
     const status = ui.find(n => n.props.role === "status").props.children;
-    ui.advance(24000); ui.render();
-    assert.equal(ui.find(n => n.props.role === "timer").props.children, "1:36");
+    ui.advance(15000); ui.render();
+    assert.equal(ui.find(n => n.props.role === "timer").props.children, "1:45");
     assert.equal(ui.find(n => n.props.role === "status").props.children, status, "no every-second status announcements");
     const phrases = ui.all().filter(n => "data-relaxation-phrase" in n.props);
     assert.equal(phrases.filter(n => !n.props["aria-hidden"]).length, 1);
@@ -94,7 +96,7 @@ for (const locale of ["fr", "en"]) {
     assert.ok(phrases.every(n => n.props.className.includes("motion-reduce:transition-none")));
     range.props.onChange({ target: { value: "0" } }); ui.render();
     assert.equal(ui.find(n => n.type === "input").props["aria-valuetext"], "0%");
-    ui.advance(96000); await flush(); ui.render();
+    ui.advance(105000); await flush(); ui.render();
     assert.equal(ui.find(n => n.props.role === "timer").props.children, "0:00");
     assert.equal(ui.find(n => "data-relaxation-ui" in n.props).props["data-state"], "complete");
     assert.equal(ui.find(n => n.type === "Button").props.disabled, false);

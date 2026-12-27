@@ -7,10 +7,23 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { Button } from "@/components/ui/button";
 import { DiscoveryNavigation } from "@/components/discovery-navigation";
 import { DoorTransitionScope } from "@/components/door-transition";
+import { DotScrollbar } from "@/components/dot-scrollbar";
+import { HelpSheet } from "@/components/help-sheet";
+import { NexoVoice } from "@/components/nexo-voice";
+import { BoardDialog } from "@/components/word-board";
+import { detectCrisis } from "@/lib/crisis";
+import type { ExperienceStep } from "@/lib/experience-flow";
+import { activityToggle, pagePath, scrollPage, waitFor, type ActionReason, type NexoAction } from "@/lib/nexo-actions";
+import { downloadQuilt, MAX_WORD_LENGTH, MAX_WORDS, type Word } from "@/lib/quilt";
 import { apiRequest, configSchema, defaultConfig, postJson, type LandingConfig, type Locale } from "@/lib/landing-api";
 import { CONSENT_KEY, SESSION_KEY, clearStats, createSerialQueue, enteredDoor, eventPayload, grantConsent, readConsent, sessionId, withStatsLock, type Consent } from "@/lib/analytics";
 
-type LandingContext = { locale: Locale; config: LandingConfig; configFailed: boolean; openSettings: () => void; experienceNavigationTarget: HTMLDivElement | null; voiceNoticeTarget: HTMLDivElement | null };
+type LandingContext = { locale: Locale; config: LandingConfig; configFailed: boolean; openSettings: () => void; openHelp: () => void; experienceNavigationTarget: HTMLDivElement | null; voiceNoticeTarget: HTMLDivElement | null } & BoardContext;
+export type StageRequest = { id: number; step: ExperienceStep; activity?: "breathing" | "relaxation" | "chat" | "voice" };
+type BoardContext = {
+  words: readonly Word[]; boardSalt: number; addWord: (text: string) => ActionReason; removeWord: (id: number) => void; shuffleBoard: () => void; openBoard: () => void; downloadBoard: () => Promise<boolean>;
+  voiceCall: number; openVoice: () => void; /** Where the voice plays when the Demo step has it on stage. */ voiceStage: HTMLElement | null; setVoiceStage: (node: HTMLElement | null) => void; stage: ExperienceStep | null; onStage: (step: ExperienceStep | null) => void; stageRequest: StageRequest | null; clearStage: () => void; act: (action: NexoAction) => Promise<ActionReason>;
+};
 const Context = createContext<LandingContext | null>(null);
 export function useLanding() { const context = useContext(Context); if (!context) throw new Error("Missing landing context"); return context; }
 
@@ -20,6 +33,19 @@ export function LandingProvider({ children }: { children: React.ReactNode }) {
   const [configFailed, setConfigFailed] = useState(false);
   const [consent, setConsent] = useState<Consent | null>(null);
   const [settings, setSettings] = useState(true);
+  const [help, setHelp] = useState(false);
+  const openHelp = useCallback(() => setHelp(true), []);
+  // The board lives here so the words survive a change of page. Memory only: never stored, never sent.
+  const [words, setWords] = useState<readonly Word[]>([]);
+  const wordsRef = useRef(words);
+  const nextWord = useRef(1);
+  const [boardSalt, setBoardSalt] = useState(0);
+  const [voiceCall, setVoiceCall] = useState(0);
+  const [voiceStage, setVoiceStage] = useState<HTMLElement | null>(null);
+  const [board, setBoard] = useState(false);
+  const [stage, onStage] = useState<ExperienceStep | null>(null);
+  const [stageRequest, setStageRequest] = useState<StageRequest | null>(null);
+  const nextRequest = useRef(1);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [experienceNavigationTarget, setExperienceNavigationTarget] = useState<HTMLDivElement | null>(null);
@@ -86,6 +112,12 @@ export function LandingProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener("pageshow", onPageShow);
     return () => window.removeEventListener("pageshow", onPageShow);
   }, [pathname, consent, track]);
+  const lastPage = useRef(pathname);
+  useEffect(() => {
+    // Leaving the experience forgets what the voice had opened there.
+    if (lastPage.current === "/experience" && pathname !== "/experience") queueMicrotask(() => setStageRequest(null));
+    lastPage.current = pathname;
+  }, [pathname]);
   useEffect(() => {
     if (!consent) return;
     // Minute checks avoid overflowing browser timers for a 90-day permission.
@@ -143,33 +175,108 @@ export function LandingProvider({ children }: { children: React.ReactNode }) {
     }
   }, [isEntrance, settings]);
 
-  return <Context.Provider value={{ locale, config, configFailed, openSettings, experienceNavigationTarget, voiceNoticeTarget }}>
+  const keepWords = useCallback((next: readonly Word[]) => { wordsRef.current = next; setWords(next); }, []);
+  const addWord = useCallback((raw: string): ActionReason => {
+    const text = raw.trim().slice(0, MAX_WORD_LENGTH);
+    if (!text) return "empty";
+    if (detectCrisis(text)) { openHelp(); return "refused"; }
+    if (wordsRef.current.length >= MAX_WORDS) return "unavailable";
+    keepWords([...wordsRef.current, { id: nextWord.current++, text, createdAt: Date.now() }]);
+    return "done";
+  }, [keepWords, openHelp]);
+  const removeWord = useCallback((id: number) => keepWords(wordsRef.current.filter(word => word.id !== id)), [keepWords]);
+  const shuffleBoard = useCallback(() => setBoardSalt(value => value + 4), []);
+  const openBoard = useCallback(() => setBoard(true), []);
+  const downloadBoard = useCallback(async () => {
+    if (!wordsRef.current.length) return false;
+    try { await downloadQuilt(wordsRef.current, boardSalt, localeRef.current); return true; } catch { return false; }
+  }, [boardSalt]);
+  const showStage = useCallback((step: ExperienceStep, activity?: StageRequest["activity"]) => {
+    setBoard(false);
+    setStageRequest({ id: nextRequest.current++, step, activity });
+    if (pathname !== "/experience") router.push("/experience");
+  }, [pathname, router]);
+  /** In the Demo step the voice is an activity among the others; elsewhere it opens over the page. */
+  const openVoice = useCallback(() => { if (stage === "demo") showStage("demo", "voice"); else setVoiceCall(value => value + 1); }, [showStage, stage]);
+  const clearStage = useCallback(() => setStageRequest(null), []);
+  /** Everything Nexo's voice may do here. No form is sent, nothing typed is read, the board is never emptied. */
+  const act = useCallback(async (action: NexoAction): Promise<ActionReason> => {
+    switch (action.name) {
+      case "go_to": setBoard(false); setStageRequest(null); router.push(pagePath[action.args.page]); return "done";
+      case "show_step": showStage(action.args.step); return "done";
+      case "open_activity":
+        if (action.args.activity === "chat" && !config.demo_enabled) return "unavailable";
+        showStage("demo", action.args.activity); return "done";
+      case "start_activity": {
+        showStage("demo", action.args.activity);
+        const button = await waitFor(() => activityToggle(action.args.activity, "start") ?? activityToggle(action.args.activity, "stop"));
+        if (button?.dataset.action !== "stop") button?.click();
+        return button ? "done" : "unavailable";
+      }
+      case "stop_activity": {
+        const button = activityToggle("breathing", "stop") ?? activityToggle("relaxation", "stop");
+        button?.click();
+        return button ? "done" : "empty";
+      }
+      case "add_word": {
+        const added = addWord(action.args.text);
+        if (added === "done") showStage("video");
+        return added;
+      }
+      case "remove_last_word": {
+        const last = wordsRef.current.at(-1);
+        if (!last) return "empty";
+        removeWord(last.id); return "done";
+      }
+      case "shuffle_board": if (!wordsRef.current.length) return "empty"; shuffleBoard(); setBoard(true); return "done";
+      case "show_board": setBoard(true); return wordsRef.current.length ? "done" : "empty";
+      case "download_board": if (!wordsRef.current.length) return "empty"; return await downloadBoard() ? "done" : "unavailable";
+      case "play_video": {
+        showStage("video");
+        const video = await waitFor(() => document.querySelector<HTMLVideoElement>("[data-video-ui] video"));
+        return video ? video.play().then(() => "done" as const, () => "unavailable" as const) : "unavailable";
+      }
+      case "pause_video": {
+        const video = document.querySelector<HTMLVideoElement>("[data-video-ui] video");
+        video?.pause(); return video ? "done" : "empty";
+      }
+      case "set_language": setLocale(action.args.language); return "done";
+      case "scroll": return scrollPage(action.args.direction) ? "done" : "unavailable";
+      case "open_help": openHelp(); return "done";
+      case "end_conversation": return "done";
+    }
+  }, [addWord, config.demo_enabled, downloadBoard, openHelp, removeWord, router, showStage, shuffleBoard]);
+
+  return <Context.Provider value={{ locale, config, configFailed, openSettings, openHelp, experienceNavigationTarget, voiceNoticeTarget, words, boardSalt, addWord, removeWord, shuffleBoard, openBoard, downloadBoard, voiceCall, openVoice, voiceStage, setVoiceStage, stage, onStage, stageRequest, clearStage, act }}>
     <DoorTransitionScope locale={locale}>
-    <div data-landing-shell data-route={pathname} className={isEntrance ? "entrance-shell" : pathname === "/experience" ? "experience-shell" : "contents"}>
+    <div data-landing-shell data-route={pathname} className={isEntrance ? "home-shell flex flex-col" : pathname === "/experience" ? "experience-shell" : "contents"}>
     <a href="#main-content" className="fixed top-3 left-3 z-50 -translate-y-24 rounded-full bg-navy px-6 py-3 text-ivory focus:translate-y-0">{t("Aller au contenu", "Skip to content")}</a>
     <header className={`${isDiscovery ? "sticky top-0" : "relative"} z-40 bg-background ${isMinimalPage ? "" : "border-b border-border"}`}>
       <div className={`mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 ${isDiscovery ? "py-3" : "py-5"} sm:px-10`}>
-        <Link href="/" className="mobile-brand flex items-center gap-3 text-3xl font-semibold tracking-[-0.08em] text-navy" aria-label={t("Nexo, les deux portes", "Nexo, two ways in")}>{!isEntrance && <ArrowLeft aria-hidden="true" className="size-5 md:hidden" />}<span>nexo<span className="text-ring">.</span></span></Link>
+        <Link href="/" className="mobile-brand flex items-center gap-3 text-3xl font-semibold tracking-[-0.08em] text-navy" aria-label={t("Nexo, accueil", "Nexo, home")}>{!isEntrance && <ArrowLeft aria-hidden="true" className="size-5 md:hidden" />}<span>nexo<span className="text-ring">.</span></span></Link>
         {isDiscovery && <DiscoveryNavigation locale={locale} />}
         {!isMinimalPage && !isDiscovery && <nav aria-label={t("Les deux portes", "Two ways in")} className="flex items-center gap-5 text-xs text-navy sm:text-sm">
           <Link href="/decouvrir" aria-current={pathname === "/decouvrir" ? "page" : undefined} className="py-2 aria-[current=page]:underline underline-offset-4">{t("Découvrir", "Discover")}</Link>
           <Link href="/experience" aria-current={pathname === "/experience" ? "page" : undefined} className="py-2 aria-[current=page]:underline underline-offset-4">{t("Ressentir", "Experience")}</Link>
         </nav>}
+        <div className="flex items-center gap-4 sm:gap-6">
+        <button type="button" className="help-open" onClick={openHelp}>{t("Aide", "Help")}</button>
         <div className="flex rounded-full border border-navy/20 p-1" role="group" aria-label={t("Langue", "Language")}>
           {(["fr", "en"] as const).map(value => <button key={value} type="button" lang={value} aria-label={value === "fr" ? "Français" : "English"} aria-pressed={locale === value} onClick={() => { setLocale(value); setMessage(""); }} className="min-h-9 min-w-10 rounded-full text-xs text-navy aria-pressed:bg-navy aria-pressed:text-ivory">{value.toUpperCase()}</button>)}
+        </div>
         </div>
       </div>
     </header>
     <div id="main-content" tabIndex={-1}>{children}</div>
     <footer className={`mt-auto ml-auto flex w-full shrink-0 flex-col items-end gap-1 px-6 pt-3 pb-4 text-right text-[11px] leading-5 text-muted-foreground sm:px-8 ${pathname === "/experience" ? "max-w-none sm:grid sm:grid-cols-2 sm:items-center sm:gap-x-4 xl:grid-cols-[1fr_auto_1fr]" : "max-w-sm"}`}>
-      {!isMinimalPage && <p>{t("Un espace à toi. Pas un service de santé ni d’urgence.", "A space for you. Not a health or emergency service.")}</p>}
+      {pathname !== "/experience" && <p>{t("Un espace à toi. Pas un service de santé ni d’urgence.", "A space for you. Not a health or emergency service.")}</p>}
       {isEntrance && settings && <section ref={settingsRef} tabIndex={-1} aria-label={t("Statistiques facultatives", "Optional statistics")} className="w-full">
         <div className="flex flex-col items-end"><div className="flex w-full flex-wrap items-baseline justify-end gap-x-2"><h2>{t("Autoriser les statistiques de navigation ?", "Allow navigation statistics?")}</h2><details className="open:basis-full"><summary className="ml-auto min-h-6 w-fit underline underline-offset-4">{t("Détails", "Details")}</summary><p className="mt-1 text-xs leading-5">{t("Facultatif et désactivé par défaut. Après accord : identifiants pseudonymes (90 jours maximum) et pages choisies. Jamais ton humeur, tes mots ou tes coordonnées. Refuser ne change pas l’expérience.", "Optional and off by default. After consent: pseudonymous identifiers (up to 90 days) and chosen pages. Never your mood, words or contact details. Declining does not change the experience.")}</p><Link href="/confidentialite" className="inline-flex min-h-6 items-center underline underline-offset-4">{t("Confidentialité", "Privacy")}</Link></details></div>
           <div className="flex flex-wrap justify-end gap-1">{consent ? <><Button disabled={busy} variant="ghost" size="xs" className="rounded-full text-[11px] font-normal" onClick={withdraw}><span aria-hidden="true" className="size-1.5 rounded-full bg-destructive" />{t("Retirer et effacer", "Withdraw and delete")}</Button><Button variant="ghost" size="xs" className="rounded-full text-[11px] font-normal" onClick={() => setSettings(false)}>{t("Fermer", "Close")}</Button></> : <><Button disabled={busy} variant="ghost" size="xs" className="rounded-full text-[11px] font-normal" onClick={accept}><span aria-hidden="true" className="size-1.5 rounded-full bg-success" />{t("Accepter", "Accept")}</Button><Button disabled={busy} variant="ghost" size="xs" className="rounded-full text-[11px] font-normal" onClick={() => { setSettings(false); setMessage(t("Statistiques désactivées. Tu peux changer d’avis dans les paramètres.", "Statistics are off. You can change your mind in settings.")); }}><span aria-hidden="true" className="size-1.5 rounded-full bg-destructive" />{t("Refuser", "Decline")}</Button></>}</div></div>
       </section>}
       {isEntrance && <p role="status" aria-live="polite" className="text-xs leading-5 empty:sr-only">{busy ? t("Retrait en cours…", "Withdrawing…") : message}</p>}
       <nav aria-label={t("Informations et préférences", "Information and preferences")} className={`flex flex-wrap justify-end gap-x-3 ${pathname === "/experience" ? "sm:justify-self-start" : ""}`}>
-        {!isEntrance && <Link className="inline-flex min-h-6 items-center underline underline-offset-4" href="/">{t("Les deux portes", "Both doors")}</Link>}
+        {!isEntrance && <Link className="inline-flex min-h-6 items-center underline underline-offset-4" href="/">{t("Accueil", "Home")}</Link>}
         <Link className="inline-flex min-h-6 items-center underline underline-offset-4" href="/confidentialite">{t("Confidentialité", "Privacy")}</Link>
         <Link className="inline-flex min-h-6 items-center underline underline-offset-4" href="/conditions">{t("Conditions", "Terms")}</Link>
         <button className="min-h-6 underline underline-offset-4" onClick={openSettings}>{t("Statistiques", "Statistics")}</button>
@@ -179,7 +286,11 @@ export function LandingProvider({ children }: { children: React.ReactNode }) {
         <div ref={setExperienceNavigationTarget} className="flex justify-end sm:col-start-2 xl:col-start-3" />
       </>}
     </footer>
-    {pathname !== "/experience" && <nav className="mobile-app-nav hidden" aria-label={t("Navigation mobile", "Mobile navigation")}>
+    <DotScrollbar />
+    <BoardDialog open={board} onClose={() => setBoard(false)} />
+    {config.agent_enabled && <NexoVoice />}
+    <HelpSheet locale={locale} open={help} onClose={() => setHelp(false)} />
+    {!isEntrance && pathname !== "/experience" && <nav className="mobile-app-nav hidden" aria-label={t("Navigation mobile", "Mobile navigation")}>
       {[
         { href: "/", label: t("Accueil", "Home"), icon: House },
         { href: "/decouvrir", label: t("Découvrir", "Discover"), icon: Compass },

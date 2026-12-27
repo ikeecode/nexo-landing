@@ -1,0 +1,56 @@
+.quilt { position: relative; width: 100%; margin: 0; padding: 0; list-style: none; background: #e4dccb; border-radius: 3px; box-shadow: 0 14px 34px -14px rgb(28 58 77 / 0.38); }
+.scrap { position: absolute; }
+.scrap canvas { display: block; width: 100%; height: 100%; }
+.scrap[data-word] { z-index: 1; animation: scrap-fall 900ms cubic-bezier(0.3, 0.9, 0.35, 1) backwards; }
+@keyframes scrap-fall {
+  0% { opacity: 0; transform: translate(10%, -160%) rotate(var(--tilt)); }
+  30% { opacity: 1; }
+  55% { transform: translate(-7%, -52%) rotate(calc(var(--tilt) * -0.6)); }
+  100% { transform: none; }
+}
+.scrap-remove { position: absolute; top: 6px; right: 6px; display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50%; background: var(--ivory); color: var(--navy); opacity: 0; transition: opacity 160ms; }
+.scrap-remove svg { width: 16px; height: 16px; }
+.scrap:hover .scrap-remove, .scrap-remove:focus-visible { opacity: 1; }
+.scrap[data-picked] .scrap-remove { opacity: 1; }
+@media (hover: none) { .scrap:not([data-picked]) .scrap-remove:not(:focus-visible) { opacity: 0; pointer-events: none; } }
+
+.word-board { display: flex; min-width: 0; min-height: 0; flex-direction: column; gap: 10px; }
+.word-board-quilt { padding: 4px 4px 18px; }
+.word-board-actions { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.word-board-actions button { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; color: var(--navy); font-size: 13px; text-underline-offset: 4px; }
+.word-board-actions button:hover { text-decoration: underline; }
+.word-board-actions svg, .board-dialog svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+.experience-video[data-words] { max-width: none; }
+.board-chip { position: fixed; bottom: 60px; left: max(32px, env(safe-area-inset-left)); z-index: 21; display: inline-flex; min-height: 44px; align-items: center; gap: 10px; color: var(--navy); font-size: 13px; }
+.board-chip:hover { text-decoration: underline; text-underline-offset: 4px; }
+.board-chip span { width: 26px; height: 26px; border-radius: 2px; background: conic-gradient(#e2ad55 25%, #1c3a4d 0 50%, #a9d3e2 0 75%, #a94a30 0); rotate: -6deg; }
+
+.board-dialog { width: min(1100px, calc(100vw - 32px)); max-width: none; height: min(860px, calc(100dvh - 32px)); max-height: none; margin: auto; border-radius: 20px; background: var(--background); color: var(--navy); }
+.board-dialog::backdrop { background: rgb(28 47 61 / 0.5); }
+.board-dialog-body { display: flex; height: 100%; flex-direction: column; gap: 18px; padding: 24px 28px; }
+.board-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.board-dialog h2 { font-size: clamp(1.5rem, 3.4vw, 2.4rem); font-weight: 400; letter-spacing: -0.04em; }
+.board-dialog header button { display: grid; width: 44px; height: 44px; flex-shrink: 0; place-items: center; border-radius: 50%; }
+.board-dialog-quilt { container-type: size; flex: 1; min-height: 0; overflow: auto; }
+.board-dialog-quilt .quilt { width: min(100%, calc(100cqh * var(--quilt-ratio) - 24px)); margin: 0 auto 24px; }
+.board-dialog footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.board-dialog footer p { flex: 1 1 240px; color: var(--muted-foreground); font-size: 13px; line-height: 1.5; }
+.board-dialog footer button { display: inline-flex; min-height: 46px; align-items: center; gap: 10px; padding: 0 20px; border: 1px solid rgb(28 58 77 / 0.25); border-radius: 999px; font-size: 14px; }
+.board-dialog footer button[data-primary] { border-color: var(--navy); background: var(--navy); color: var(--ivory); }
+.board-dialog footer button:disabled { opacity: 0.45; }
+
+@media (min-width: 1024px) {
+  .experience-video[data-words] { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 32px; }
+  .experience-video[data-words] .word-board { justify-content: center; }
+  .experience-video[data-words] .quilt { width: min(100%, calc(56svh * var(--quilt-ratio))); }
+}
+@media (min-width: 1280px) { .experience-main:has(.experience-video[data-words]) { max-width: 78rem; } }
+@media (max-width: 1023px) { .experience-video[data-words] .word-board { max-width: 30rem; margin: 20px auto 0; } }
+@media (max-width: 767px) {
+  .experience-main { position: relative; }
+  .board-chip { position: static; order: -1; align-self: flex-start; }
+  .board-dialog-body { padding: 16px; }
+  .board-dialog footer button { flex: 1 1 auto; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .scrap[data-word] { animation: none; } .scrap-remove { transition: none; } }

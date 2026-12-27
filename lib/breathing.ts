@@ -3,7 +3,7 @@ export const INHALE_MS = 4_000;
 export const EXHALE_MS = 6_000;
 const CYCLE_MS = INHALE_MS + EXHALE_MS;
 
-export type BreathingStatus = "idle" | "running" | "stopped" | "complete";
+export type BreathingStatus = "idle" | "settling" | "running" | "stopped" | "complete";
 export type BreathingPhase = "inhale" | "exhale";
 export type BreathingState = {
   status: BreathingStatus;
@@ -13,19 +13,25 @@ export type BreathingState = {
 };
 
 /** A single monotonic clock supplies the text, countdown, and organic guide. No holds. */
-export function breathingFrame(elapsedMs: number) {
-  const elapsed = Math.min(BREATHING_DURATION_MS, Math.max(0, elapsedMs));
+export function breathingFrame(elapsedMs: number, durationMs = BREATHING_DURATION_MS) {
+  const elapsed = Math.min(durationMs, Math.max(0, elapsedMs));
   const cycle = elapsed % CYCLE_MS;
   const phase: BreathingPhase = cycle < INHALE_MS ? "inhale" : "exhale";
   const progress = phase === "inhale" ? cycle / INHALE_MS : (cycle - INHALE_MS) / EXHALE_MS;
   const eased = (1 - Math.cos(Math.PI * progress)) / 2;
   return {
     phase,
-    remainingSeconds: Math.ceil((BREATHING_DURATION_MS - elapsed) / 1000),
+    remainingSeconds: Math.ceil((durationMs - elapsed) / 1000),
     phaseSeconds: Math.ceil(((phase === "inhale" ? INHALE_MS : CYCLE_MS) - cycle) / 1000),
-    expansion: elapsed === BREATHING_DURATION_MS ? 0 : phase === "inhale" ? eased : 1 - eased,
-    complete: elapsed === BREATHING_DURATION_MS,
+    expansion: elapsed === durationMs ? 0 : phase === "inhale" ? eased : 1 - eased,
+    complete: elapsed === durationMs,
   };
+}
+
+/** Before the first breath: lungs half full, then one long way out that lands exactly on the first inhale. */
+export function settlingExpansion(untilStartMs: number) {
+  const out = Math.min(1, Math.max(0, untilStartMs / 4200));
+  return 0.5 * (1 - Math.cos(Math.PI * out)) / 2;
 }
 
 export const initialBreathingState: BreathingState = {
@@ -47,6 +53,7 @@ const browserClock: Clock = {
 export class BreathingSession {
   private state = initialBreathingState;
   private startedAt = 0;
+  private durationMs = BREATHING_DURATION_MS;
   private frameId: number | null = null;
   private generation = 0;
   private disposed = false;
@@ -58,19 +65,20 @@ export class BreathingSession {
     this.onState = onState; this.onFrame = onFrame; this.clock = clock;
   }
 
-  start() {
-    if (this.disposed || this.state.status === "running") return;
+  start({ durationMs = BREATHING_DURATION_MS, settleMs = 0 } = {}) {
+    if (this.disposed || this.active) return;
     this.cancel();
-    this.startedAt = this.clock.now();
-    this.state = { ...initialBreathingState, status: "running" };
+    this.durationMs = durationMs;
+    this.startedAt = this.clock.now() + settleMs;
+    this.state = { ...initialBreathingState, status: settleMs > 0 ? "settling" : "running", remainingSeconds: durationMs / 1000 };
     this.onState(this.state);
-    this.onFrame(breathingFrame(0));
+    this.onFrame(this.frame());
     this.schedule(this.generation);
   }
 
   stop() {
-    if (this.disposed || this.state.status !== "running") return;
-    const frame = breathingFrame(this.clock.now() - this.startedAt);
+    if (this.disposed || !this.active) return;
+    const frame = this.frame();
     this.cancel();
     this.onFrame(frame);
     this.state = { status: frame.complete ? "complete" : "stopped", phase: frame.phase, remainingSeconds: frame.remainingSeconds, phaseSeconds: frame.phaseSeconds };
@@ -82,6 +90,14 @@ export class BreathingSession {
     this.disposed = true;
   }
 
+  private get active() { return this.state.status === "running" || this.state.status === "settling"; }
+
+  private frame(): Frame {
+    const elapsed = this.clock.now() - this.startedAt;
+    const frame = breathingFrame(elapsed, this.durationMs);
+    return elapsed < 0 ? { ...frame, expansion: settlingExpansion(-elapsed) } : frame;
+  }
+
   private cancel() {
     this.generation++;
     if (this.frameId !== null) this.clock.cancel(this.frameId);
@@ -90,11 +106,12 @@ export class BreathingSession {
 
   private schedule(generation: number) {
     this.frameId = this.clock.request(() => {
-      if (this.disposed || generation !== this.generation || this.state.status !== "running") return;
+      if (this.disposed || generation !== this.generation || !this.active) return;
       this.frameId = null;
-      const frame = breathingFrame(this.clock.now() - this.startedAt);
+      const frame = this.frame();
       this.onFrame(frame);
-      const next: BreathingState = { status: frame.complete ? "complete" : "running", phase: frame.phase, remainingSeconds: frame.remainingSeconds, phaseSeconds: frame.phaseSeconds };
+      const settling = this.clock.now() < this.startedAt;
+      const next: BreathingState = { status: settling ? "settling" : frame.complete ? "complete" : "running", phase: frame.phase, remainingSeconds: frame.remainingSeconds, phaseSeconds: frame.phaseSeconds };
       if (next.status !== this.state.status || next.phase !== this.state.phase || next.remainingSeconds !== this.state.remainingSeconds || next.phaseSeconds !== this.state.phaseSeconds) {
         this.state = next;
         this.onState(next);

@@ -4,6 +4,8 @@ import ts from "typescript";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as api from "../lib/demo-api.ts";
+import * as crisis from "../lib/crisis.ts";
+import * as gesture from "../lib/chat-gesture.ts";
 import * as reveal from "../lib/chat-text-reveal.ts";
 
 // Same dependency-free TSX / hook adapter approach as realtime-voice-ui.test.mjs.
@@ -49,6 +51,7 @@ export function mountUi(locale = "fr", onContinue, options = {}) {
   const effects = [];
   const portals = [];
   const target = {};
+  const site = { voice: 0, help: 0, words: [] };
   const formState = { content: "", errors: {}, focus: null };
   let cursor = 0;
   let formOptions;
@@ -100,16 +103,17 @@ export function mountUi(locale = "fr", onContinue, options = {}) {
     "next/navigation": { usePathname: () => "/experience" },
     "react-hook-form": { useForm(options) { formOptions = options; return form; }, useWatch() { return formState.content; } },
     "@hookform/resolvers/zod": { zodResolver }, zod: { z },
-    "lucide-react": { ArrowUp: "ArrowUp", RotateCcw: "RotateCcw", Square: "Square" },
-    "@/components/landing-provider": { useLanding: () => ({ voiceNoticeTarget: target }) },
+    "lucide-react": { ArrowUp: "ArrowUp", Eraser: "Eraser", Mic: "Mic", Square: "Square" },
+    "@/components/landing-provider": { useLanding: () => ({ voiceNoticeTarget: target, config: { agent_enabled: options.agent ?? false }, openVoice() { site.voice++; }, openHelp() { site.help++; }, addWord(text) { site.words.push(text); return "done"; } }) },
     "@/components/ui/button": { Button: "Button" },
     "@/components/ui/form": Object.fromEntries(["Form", "FormControl", "FormDescription", "FormField", "FormItem", "FormLabel", "FormMessage"].map(name => [name, name])),
+    "@/lib/chat-gesture": gesture, "@/lib/crisis": crisis, "@/lib/quilt": { MAX_WORD_LENGTH: 300 }, "./demo-chat.css": {},
     "@/lib/demo-api": api,
     "@/lib/demo-chat": { ...chat, DemoChatSession: Session },
     "@/lib/demo-chat-visitor": visitor,
     "@/lib/utils": { cn: (...values) => values.filter(Boolean).join(" ") },
   }, { window: browser, document: browser });
-  const wrapper = exports.DemoChat({ locale, onContinue });
+  const wrapper = exports.DemoChat({ locale, onContinue, ...options.props });
   let tree;
   function render() {
     cursor = 0;
@@ -126,7 +130,7 @@ export function mountUi(locale = "fr", onContinue, options = {}) {
   }
   render();
   const result = {
-    ...transport, formState, portals, target, exports, render, listeners,
+    ...transport, site, formState, portals, target, exports, render, listeners,
     type(text) { result.find(node => node.type === "textarea").props.onChange({ target: { value: text } }); render(); },
     effects() { effects.splice(0).forEach(effect => effect()); },
     unmount() { slots.forEach(slot => slot?.cleanup?.()); },

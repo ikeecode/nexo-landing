@@ -31,6 +31,10 @@ export function audioHarness() {
     state = "suspended"; nodes = []; destination = {}; currentTime = 0; closeCalls = 0; resumeCalls = 0;
     async resume() { this.resumeCalls++; if (controls.resume) await controls.resume.promise; if (this.state !== "closed") this.state = "running"; }
     async close() { this.closeCalls++; if (controls.close) await controls.close.promise; this.state = "closed"; }
+    sampleRate = 100;
+    createBuffer(channels, length) { const data = new Float32Array(length); return { getChannelData: () => data }; }
+    createBufferSource() { const node = new Node(); node.start = (...args) => { node.starts.push(args[0]); node.played = args; }; this.nodes.push(node); return node; }
+    createBiquadFilter() { const node = new Node(); this.nodes.push(node); return node; }
     createGain() { const node = new Node(); this.nodes.push(node); return node; }
     createOscillator() { if (controls.nodeError) throw Error("output failed"); const node = new Node(); node.oscillator = true; this.nodes.push(node); return node; }
   }

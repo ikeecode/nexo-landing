@@ -1,0 +1,118 @@
+/* Four companions side by side, each already doing what it offers. */
+.demo-hub { gap: clamp(20px, 5svh, 56px); }
+.demo-hub > h2 { flex-shrink: 0; margin: 0; text-align: center; font-size: clamp(1.75rem, 4.2vw, 3.5rem); font-weight: 250; line-height: 1.1; letter-spacing: -0.045em; }
+.demo-bench { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(4px, 1.6vw, 24px); width: 100%; margin-inline: auto; }
+.demo-choice { --tint: var(--sky); display: flex; min-width: 0; flex-direction: column; align-items: center; padding: 0 0 12px; border-radius: 32px; transition: opacity 260ms ease; }
+.demo-choice[data-activity="chat"] { --tint: #e2ad55; }
+.demo-choice[data-activity="relaxation"] { --tint: #ee9db0; }
+.demo-choice[data-activity="breathing"] { --tint: #9dbf9f; }
+.demo-choice-scene { position: relative; display: grid; width: 100%; aspect-ratio: 1 / 1.12; max-height: max(150px, 42svh); place-items: end center; }
+.demo-choice-air { position: absolute; bottom: -2%; left: 50%; width: min(96%, 38svh); aspect-ratio: 1.08; border-radius: 58% 42% 47% 53% / 52% 55% 45% 48%; background: var(--tint); opacity: 0.38; translate: -50% 0; transition: border-radius 700ms ease, opacity 300ms ease, scale 500ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.demo-choice-figure { position: relative; display: block; width: 100%; height: 88%; transform-origin: 50% 100%; transition: scale 420ms cubic-bezier(0.2, 0.9, 0.3, 1.25); }
+.demo-choice-figure img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; user-select: none; }
+.demo-choice-exhale { opacity: 0; }
+.demo-choice-name { margin-top: 18px; font-size: clamp(1.125rem, 2vw, 1.75rem); font-weight: 350; line-height: 1.2; letter-spacing: -0.03em; }
+.demo-choice-hint { margin-top: 2px; color: var(--muted-foreground); font-size: clamp(0.8125rem, 1.1vw, 0.9375rem); }
+.demo-choice:is(:hover, :focus-visible) .demo-choice-figure { scale: 1.07; }
+.demo-choice:is(:hover, :focus-visible) .demo-choice-air { border-radius: 45% 55% 56% 44% / 48% 44% 56% 52%; opacity: 0.62; scale: 1.06; }
+.demo-choice:active .demo-choice-figure { scale: 0.97; }
+@media (hover: hover) { .demo-bench:has(.demo-choice:hover) .demo-choice:not(:hover) { opacity: 0.55; } }
+
+@media (min-width: 1024px) { .demo-bench { width: min(1160px, 100vw - 176px); margin-left: 50%; translate: -50% 0; } }
+
+/* Signs: dots of different sizes, like Nexo's voice. */
+.demo-choice-sign { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.demo-choice-sign i { position: absolute; border-radius: 50%; background: var(--navy); opacity: 0; }
+.demo-choice[data-activity="voice"] i { top: 38%; left: 74%; width: 9px; height: 9px; }
+.demo-choice[data-activity="voice"] i:nth-child(2n) { width: 15px; height: 15px; background: var(--ring); }
+.demo-choice[data-activity="voice"] i:nth-child(3) { width: 6px; height: 6px; }
+.demo-choice[data-activity="chat"] .demo-choice-sign { inset: 1% 2% auto auto; display: flex; width: 66px; height: 40px; align-items: center; justify-content: center; gap: 5px; border-radius: 20px 20px 20px 5px; background: var(--ivory); box-shadow: 0 6px 18px -8px rgb(28 58 77 / 0.5); }
+.demo-choice[data-activity="chat"] i { position: static; width: 8px; height: 8px; opacity: 0.85; }
+.demo-choice[data-activity="chat"] i:nth-child(n + 4) { display: none; }
+.demo-choice[data-activity="relaxation"] .demo-choice-sign { inset: auto 0 -3%; z-index: 0; height: 22%; }
+.demo-choice[data-activity="relaxation"] i { inset: 0 8%; background: none; border: 2px solid var(--tint); opacity: 0.7; }
+.demo-choice[data-activity="relaxation"] i:nth-child(n + 4) { display: none; }
+.demo-choice[data-activity="relaxation"] i:nth-child(n + 2) { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .demo-choice[data-activity="voice"] .demo-choice-figure img { animation: demo-talk 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
+  .demo-choice[data-activity="voice"] i { animation: demo-word 2.6s ease-out infinite; }
+  .demo-choice[data-activity="voice"] i:nth-child(2) { --y: -46px; animation-delay: 0.22s; }
+  .demo-choice[data-activity="voice"] i:nth-child(3) { --y: 22px; animation-delay: 0.4s; }
+  .demo-choice[data-activity="voice"] i:nth-child(4) { --y: -8px; animation-delay: 0.75s; }
+  .demo-choice[data-activity="voice"] i:nth-child(5) { --y: -30px; animation-delay: 1s; }
+  .demo-choice[data-activity="chat"] .demo-choice-figure img { animation: demo-listen 6s ease-in-out infinite; transform-origin: 50% 100%; }
+  .demo-choice[data-activity="chat"] i { animation: demo-typing 1.5s ease-in-out infinite; }
+  .demo-choice[data-activity="chat"] i:nth-child(2) { animation-delay: 0.18s; }
+  .demo-choice[data-activity="chat"] i:nth-child(3) { animation-delay: 0.36s; }
+  .demo-choice[data-activity="relaxation"] .demo-choice-figure img { animation: demo-float 7s ease-in-out infinite; }
+  .demo-choice[data-activity="relaxation"] i { opacity: 0; animation: demo-ripple 5.4s ease-out infinite; }
+  .demo-choice[data-activity="relaxation"] i:nth-child(2) { animation-delay: -1.8s; }
+  .demo-choice[data-activity="relaxation"] i:nth-child(3) { animation-delay: -3.6s; }
+  /* The real rhythm of the exercise: four seconds in, six out. */
+  .demo-choice[data-activity="breathing"] .demo-choice-figure img { animation: demo-breathe 10s ease-in-out infinite; transform-origin: 50% 100%; }
+  .demo-choice[data-activity="breathing"] .demo-choice-figure .demo-choice-exhale { animation: demo-breathe 10s ease-in-out infinite, demo-exhale 10s linear infinite; }
+  .demo-choice[data-activity="breathing"] .demo-choice-air { animation: demo-air 10s ease-in-out infinite; }
+}
+@keyframes demo-talk { 0%, 55%, 100% { transform: none; } 12% { transform: scale(1.015, 0.985); } 24% { transform: scale(0.99, 1.02) rotate(1.2deg); } 38% { transform: scale(1.012, 0.988); } }
+@keyframes demo-word { 0% { opacity: 0; transform: scale(0.3); } 20% { opacity: 1; } 60%, 100% { opacity: 0; transform: translate(52px, var(--y, -20px)) scale(1.15); } }
+@keyframes demo-listen { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(2deg); } }
+@keyframes demo-typing { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-7px) scale(1.25); } }
+@keyframes demo-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
+@keyframes demo-ripple { 0% { opacity: 0; transform: scale(0.35); } 25% { opacity: 0.8; } 100% { opacity: 0; transform: scale(1.12); } }
+@keyframes demo-breathe { 0%, 100% { transform: scale(0.95, 0.94); } 40% { transform: scale(1.04, 1.03); } }
+@keyframes demo-exhale { 0%, 40% { opacity: 0; } 45%, 94% { opacity: 1; } 99%, 100% { opacity: 0; } }
+@keyframes demo-air { 0%, 100% { scale: 0.78; } 40% { scale: 1.12; } }
+
+@media (max-width: 767px) {
+  .demo-bench { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 8px; }
+  /* The page title above already asks the question. */
+  .demo-hub > h2 { display: none; }
+  .demo-choice-scene { height: 148px; aspect-ratio: auto; }
+  .demo-choice-air { width: min(94%, 156px); }
+  .demo-choice-name { margin-top: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .demo-choice, .demo-choice * { transition: none; } .demo-choice[data-activity="voice"] i:nth-child(2) { opacity: 0.8; } }
+
+/* Seats: the same four, small. The one on stage leaves its cushion behind. */
+.demo-toolbar { position: relative; z-index: 3; display: flex; flex-shrink: 0; align-items: center; justify-content: center; }
+.demo-back { position: absolute; left: 0; }
+.demo-seats, .demo-seats [role="tablist"] { display: flex; gap: clamp(2px, 1vw, 14px); }
+.demo-seat { --tint: var(--sky); display: grid; min-width: 84px; justify-items: center; gap: 4px; border-radius: 20px; padding: 4px 6px; color: var(--muted-foreground); font-size: 13px; transition: opacity 500ms ease, color 200ms ease; }
+.demo-seat[data-activity="chat"] { --tint: #e2ad55; }
+.demo-seat[data-activity="relaxation"] { --tint: #ee9db0; }
+.demo-seat[data-activity="breathing"] { --tint: #9dbf9f; }
+.demo-seat-place { position: relative; display: block; width: 64px; height: 60px; }
+.demo-seat-place::before { content: ""; position: absolute; inset: auto 3px 0; height: 20px; border-radius: 50%; background: var(--tint); opacity: 0.5; transition: inset 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2), height 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.demo-seat-figure { position: absolute; inset: 0 0 5px; transform-origin: 50% 100%; transition: scale 300ms cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+.demo-seat-figure img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; user-select: none; }
+.demo-seat:hover { color: var(--navy); }
+.demo-seat:hover .demo-seat-figure { scale: 1.16; }
+.demo-seat:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.demo-seat[aria-selected="true"] { color: var(--navy); font-weight: 600; }
+.demo-seat[aria-selected="true"] .demo-seat-figure { visibility: hidden; }
+.demo-seat[aria-selected="true"] .demo-seat-place::before { inset: auto calc(50% - 9px) 8px; height: 18px; opacity: 1; }
+/* While a guided moment plays, the others keep quiet. */
+body:has([data-breathing-ui]:is([data-state="settling"], [data-state="running"]), [data-relaxation-ui][data-state="playing"]) :is(.demo-seats, .demo-back):not(:hover, :focus-within) { opacity: 0.4; }
+.demo-seats, .demo-back { transition: opacity 900ms ease; }
+
+/* One name per companion, wherever it stands: the browser draws the walk between two places. */
+.demo-choice[data-activity="voice"] .demo-choice-figure, .demo-seat[data-activity="voice"][aria-selected="false"] .demo-seat-figure { view-transition-name: nexo-voice; }
+.demo-choice[data-activity="chat"] .demo-choice-figure, .demo-seat[data-activity="chat"][aria-selected="false"] .demo-seat-figure, [data-chat-ui] .nexo-chat-noir { view-transition-name: nexo-chat; }
+.demo-choice[data-activity="relaxation"] .demo-choice-figure, .demo-seat[data-activity="relaxation"][aria-selected="false"] .demo-seat-figure, [data-relaxation-companion] { view-transition-name: nexo-relaxation; }
+.demo-choice[data-activity="breathing"] .demo-choice-figure, .demo-seat[data-activity="breathing"][aria-selected="false"] .demo-seat-figure, [data-breathing-companion] { view-transition-name: nexo-breathing; }
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: 620ms; animation-timing-function: cubic-bezier(0.3, 1.15, 0.4, 1); }
+::view-transition-group(root) { animation-duration: 320ms; }
+::view-transition-old(nexo-voice), ::view-transition-new(nexo-voice), ::view-transition-old(nexo-chat), ::view-transition-new(nexo-chat), ::view-transition-old(nexo-relaxation), ::view-transition-new(nexo-relaxation), ::view-transition-old(nexo-breathing), ::view-transition-new(nexo-breathing) { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+@media (max-width: 1023px) {
+  .demo-back { width: 44px; padding: 0; }
+  .demo-back span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 767px) {
+  .demo-toolbar { justify-content: flex-end; }
+  .demo-seat { min-width: 70px; padding-inline: 0; font-size: 12px; }
+  .demo-seat-place { width: 52px; height: 48px; }
+}
+@media (max-width: 359px) { .demo-seat { min-width: 62px; } }
+@media (max-height: 500px) { .demo-seat-place { height: 34px; } }

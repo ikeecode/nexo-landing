@@ -835,10 +835,11 @@ test("voice keeps concise consent while detailed disclosures live in linked term
   assert.match(voice, /aria-describedby=\{consentId\}/);
   assert.match(voice, /onClick=\{start\}/);
   assert.doesNotMatch(voice, /type="checkbox"/);
+  assert.doesNotMatch(policy, /Azure/);
   const terms = policy.split("  ] : [")[1];
   assert.match(terms, /"conversation-vocale"/);
   assert.match(terms, /id=\{id\}/);
-  for (const detail of ["Microsoft Azure", "transmis en continu", "continuously streams", "sans sous-titres ni transcription", "without captions or transcripts", "masquer l’onglet", "hiding the tab", "Aucun redémarrage automatique", "Nothing restarts automatically"]) {
+  for (const detail of ["service vocal de Meta", "Meta’s voice service", "transmis en continu", "continuously streams", "sans sous-titres", "without captions", "cherche des mots de détresse", "looks for distress phrases", "masquer l’onglet", "hiding the tab", "Aucun redémarrage automatique", "Nothing restarts automatically"]) {
     assert.ok(terms.includes(detail), `Missing voice disclosure: ${detail}`);
   }
 });
@@ -944,4 +945,40 @@ test("worklet bounds messages to two unacknowledged chunks and stops processing 
   assert.equal(instance.port.onmessage, null);
   assert.equal(instance.pcm, null);
   assert.equal(instance.view, null);
+});
+
+test("companion session: opt-in, longer, relays words and actions, and answers with a reason only", async (t) => {
+  const env = environment(t);
+  const events = [];
+  const session = env.session({ onAgent: event => events.push(event) });
+  const started = session.start();
+  await flush();
+  const socket = env.sockets.at(-1);
+  socket.open();
+  assert.deepEqual(socket.sent[0], { type: "start", locale: "fr", consent: true, agent: true });
+  socket.receive({ type: "ready", max_seconds: 300 });
+  await started;
+  socket.receive({ type: "heard", text: "ouvre la respiration" });
+  socket.receive({ type: "action", id: "a1", name: "start_activity", args: { activity: "breathing" } });
+  session.answer("a1", "done");
+  session.look({ page: "home", step: null, words: 2, locale: "fr" });
+  assert.deepEqual(events, [{ type: "heard", text: "ouvre la respiration" }, { type: "action", id: "a1", name: "start_activity", args: { activity: "breathing" } }]);
+  assert.deepEqual(socket.sent.slice(-2), [{ type: "action_result", id: "a1", reason: "done" }, { type: "view", page: "home", step: null, words: 2, locale: "fr" }]);
+  env.advance(200_000);
+  assert.equal(env.last().status, "listening");
+  env.advance(100_000);
+  assert.equal(env.last().reason, "time_limit");
+  assertClosed(env);
+});
+
+test("plain voice opens help on distress without dropping the call, and refuses actions", async (t) => {
+  const env = environment(t);
+  let alerts = 0;
+  const { socket } = await env.connect(env.session({ onCrisis: () => alerts++ }));
+  socket.receive({ type: "crisis" });
+  assert.equal(alerts, 1);
+  assert.equal(env.last().status, "listening");
+  socket.receive({ type: "action", id: "a1", name: "go_to", args: {} });
+  assert.equal(env.last().error, "protocol");
+  assertClosed(env);
 });

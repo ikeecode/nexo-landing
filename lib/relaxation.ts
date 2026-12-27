@@ -1,21 +1,27 @@
 export const RELAXATION_DURATION_MS = 120_000;
-export const RELAXATION_PHRASE_MS = 24_000;
+export const RELAXATION_PHRASE_MS = 15_000;
 
-// Original, unattributed copy written for this local experience.
+// Original copy, from forehead to feet. The voice says the same lines, sometimes with a few more words.
 export const relaxationPhrases = {
   fr: [
     "Cet instant n’attend rien de toi.",
-    "Un peu d’espace, juste pour être là.",
-    "Tu peux avancer avec douceur.",
-    "Même un petit pas ouvre un chemin.",
-    "Garde un peu de ce calme pour la suite.",
+    "Laisse ton front se détendre.",
+    "Tes épaules peuvent descendre, un peu.",
+    "Tes mains n’ont rien à tenir.",
+    "Sens ce qui te porte.",
+    "Si une pensée passe, laisse-la passer.",
+    "Reste là. Il n’y a rien à réussir.",
+    "Garde un peu de ce calme.",
   ],
   en: [
     "This moment asks nothing of you.",
-    "A little space, simply to be here.",
-    "There is room to move gently.",
-    "Even a small step opens a path.",
-    "Take a little of this calm with you.",
+    "Let your forehead soften.",
+    "Your shoulders can drop, a little.",
+    "Your hands have nothing to hold.",
+    "Feel what is holding you.",
+    "If a thought passes by, let it pass.",
+    "Stay here. There is nothing to get right.",
+    "Keep a little of this calm.",
   ],
 } as const;
 
@@ -44,6 +50,8 @@ type Dependencies = {
   createContext: () => AudioContext;
   setTimer: (callback: () => void, delay: number) => Timer;
   clearTimer: (timer: Timer) => void;
+  /** Spoken lines, one per phrase. Without them the ambience plays alone. */
+  loadVoice?: (context: AudioContext) => Promise<{ buffer: AudioBuffer; offset: number; seconds: number }[]>;
 };
 const defaults: Dependencies = {
   now: () => performance.now(),
@@ -64,7 +72,9 @@ export class RelaxationSession {
   private envelope: GainNode | null = null;
   private level: GainNode | null = null;
   private nodes: AudioNode[] = [];
-  private sources: OscillatorNode[] = [];
+  private sources: AudioScheduledSourceNode[] = [];
+  private voice: GainNode | null = null;
+  private spoken = true;
   private timer: Timer | null = null;
   private deadline = 0;
   private attempt = 0;
@@ -136,6 +146,8 @@ export class RelaxationSession {
         tone.stop(end); drift.stop(end);
         tone.onended = () => { if (this.state.status === "playing") void this.finish("complete", true); };
       });
+      this.addSea(context, envelope, begin, end);
+      this.addVoice(context, begin, attempt);
       this.deadline = this.deps.now() + RELAXATION_DURATION_MS;
       context.onstatechange = () => {
         if (this.state.status === "playing" && context.state !== "running") void this.finish("error", true);
@@ -145,6 +157,47 @@ export class RelaxationSession {
     } catch {
       if (attempt === this.attempt && !this.disposed) await this.finish("error", true);
     }
+  }
+
+  /** Slow water: filtered noise that comes and goes every twelve seconds. */
+  private addSea(context: AudioContext, envelope: GainNode, begin: number, end: number) {
+    const buffer = context.createBuffer(1, context.sampleRate * 6, context.sampleRate);
+    const data = buffer.getChannelData(0);
+    let low = 0;
+    for (let i = 0; i < data.length; i++) { low = (low + (Math.random() * 2 - 1) * 0.05) / 1.015; data[i] = low * Math.min(1, i / 9000, (data.length - i) / 9000) * 3; }
+    const water = context.createBufferSource(), filter = context.createBiquadFilter(), swell = context.createGain(), tide = context.createOscillator(), depth = context.createGain();
+    this.sources.push(water, tide); this.nodes.push(water, filter, swell, tide, depth);
+    water.buffer = buffer; water.loop = true;
+    filter.type = "lowpass"; filter.frequency.value = 620;
+    swell.gain.value = 1; depth.gain.value = 0.7; tide.frequency.value = 1 / 12;
+    tide.connect(depth); depth.connect(swell.gain);
+    water.connect(filter); filter.connect(swell); swell.connect(envelope);
+    water.start(begin); tide.start(begin);
+    water.stop(end); tide.stop(end);
+  }
+
+  private voiceLevel() { return this.spoken && this.volume > 0 ? Math.min(1, 0.45 + this.volume / 50) : 0; }
+
+  private addVoice(context: AudioContext, begin: number, attempt: number) {
+    void this.deps.loadVoice?.(context).then(lines => {
+      if (this.disposed || attempt !== this.attempt || this.context !== context || this.state.status !== "playing") return;
+      const voice = context.createGain();
+      this.nodes.push(voice); this.voice = voice;
+      voice.gain.setValueAtTime(this.voiceLevel(), context.currentTime);
+      voice.connect(context.destination);
+      lines.forEach(({ buffer, offset, seconds }, index) => {
+        const at = begin + index * RELAXATION_PHRASE_MS / 1000 + 1.4;
+        if (at < context.currentTime) return;
+        const line = context.createBufferSource();
+        this.sources.push(line); this.nodes.push(line);
+        line.buffer = buffer; line.connect(voice); line.start(at, offset, seconds);
+      });
+    }).catch(() => { /* The ambience and the written lines go on without the voice. */ });
+  }
+
+  setSpoken(spoken: boolean) {
+    this.spoken = spoken;
+    if (this.voice && this.context) safely(() => this.voice!.gain.setTargetAtTime(this.voiceLevel(), this.context!.currentTime, 0.1));
   }
 
   private tick = () => {
@@ -160,7 +213,7 @@ export class RelaxationSession {
     if (!Number.isFinite(value)) return;
     this.volume = Math.max(0, Math.min(100, value));
     if (this.level && this.context && this.state.status === "playing") {
-      try { this.level.gain.setTargetAtTime(this.volume / 100 * 0.12, this.context.currentTime, 0.15); }
+      try { this.level.gain.setTargetAtTime(this.volume / 100 * 0.12, this.context.currentTime, 0.15); this.setSpoken(this.spoken); }
       catch { void this.finish("error", true); }
     }
   }
@@ -190,6 +243,7 @@ export class RelaxationSession {
         const gain = this.envelope!.gain;
         gain.cancelAndHoldAtTime(context.currentTime);
         gain.linearRampToValueAtTime(0, context.currentTime + 0.18);
+        this.voice?.gain.setTargetAtTime(0, context.currentTime, 0.05);
       });
     } else this.silence();
     // Keep the lease until close resolves; rejecting close never permits overlap.
@@ -200,7 +254,7 @@ export class RelaxationSession {
       this.silence();
       this.sources.forEach(source => safely(() => source.stop()));
       this.nodes.forEach(node => safely(() => node.disconnect()));
-      this.sources = []; this.nodes = []; this.envelope = null; this.level = null;
+      this.sources = []; this.nodes = []; this.envelope = null; this.level = null; this.voice = null;
       let result = status;
       try { if (context.state !== "closed") await context.close(); }
       catch { result = "error"; }
@@ -217,6 +271,7 @@ export class RelaxationSession {
       this.envelope!.gain.setValueAtTime(0, this.context!.currentTime);
       this.envelope!.disconnect();
     });
+    safely(() => this.voice?.disconnect());
   }
 
   dispose() {

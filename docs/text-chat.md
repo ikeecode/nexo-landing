@@ -57,3 +57,16 @@ npm run lint
 ```
 
 Tests execute the actual session and TSX handlers via the project's Node/TypeScript transpile adapters, with inert React/form/browser bindings and real Zod validation. They cover consent, validation, streaming, duplicate submissions, failure/abort retries, stale ownership, disposal, keyboard/IME behavior, scroll following, limits and HTTP mappings. They are not end-to-end backend or visual browser tests; backend activation and final integrated build remain separate.
+
+## The scene (current presentation)
+
+- Noir sits beside the conversation and changes pose: waves on an empty chat, tilts their head while you type, thinks while waiting, talks while the answer appears.
+- The latest answer is a bubble next to the field; older turns rise and fade. An answer taller than the view is shown from its first line.
+- The allowance is 15 small lights. The number is written only from 3 replies left; it is always available to screen readers.
+- After an answer, `lib/chat-gesture.ts` may offer breathing or relaxation, from keywords of the last message, in the browser. The visitor can also sew that message onto the board. Nothing happens without a click.
+- `detectCrisis` runs on every submitted message: the help sheet opens at once, the message is still sent and answered, no exercise is offered, and the helplines stay one click away.
+- Finished turns are kept in memory by `DemoActivities` while another activity is open. Leaving the Demo step, reloading or changing language forgets them.
+
+## Moving between activities
+
+The companions are the tabs (`.demo-seat` in `components/demo-hub.css`). Each has one `view-transition-name` in the hub, in its seat and on stage, so browsers with View Transitions animate the walk; others, and reduced motion, switch at once. Voice is a tab like the others; see `voix-et-tableau.md`.

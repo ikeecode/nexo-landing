@@ -1,0 +1,107 @@
+.dot-sphere { display: block; flex-shrink: 0; aspect-ratio: 1; border-radius: 50%; }
+.dot-sphere canvas { display: block; width: 100%; height: 100%; }
+button.dot-sphere { cursor: grab; touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+button.dot-sphere:active { cursor: grabbing; }
+
+.nexo-voice-open { position: fixed; right: max(44px, env(safe-area-inset-right)); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 45; display: flex; min-height: 60px; align-items: center; gap: 8px; padding: 4px 22px 4px 6px; border-radius: 999px; background: var(--ivory); box-shadow: 0 8px 28px -10px rgb(28 58 77 / 0.45); color: var(--navy); font-size: 14px; font-weight: 500; transition: transform 200ms ease; }
+.nexo-voice-open:hover { transform: translateY(-2px); }
+.nexo-voice-open .dot-sphere { width: 52px; }
+
+.nexo-voice { color: var(--navy); overscroll-behavior: contain; }
+.nexo-voice::backdrop { background: none; }
+.nexo-voice svg { width: 20px; height: 20px; }
+.nexo-voice button:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+.nexo-voice p { text-wrap: pretty; }
+
+.nexo-voice[data-view="full"] { position: fixed; inset: 0; display: flex; width: 100%; max-width: none; height: 100%; max-height: none; flex-direction: column; align-items: center; justify-content: safe center; gap: clamp(8px, 1.6svh, 18px); margin: 0; padding: 60px 24px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; border: 0; background: var(--background); text-align: center; animation: nexo-voice-in 320ms ease; }
+@keyframes nexo-voice-in { from { opacity: 0; } }
+.nexo-voice[data-view="full"] .dot-sphere { width: min(92vw, 56svh, 620px); margin: -3svh 0; }
+.nexo-voice-corner { position: absolute; top: 14px; right: max(18px, env(safe-area-inset-right)); }
+.nexo-voice-corner button { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 50%; }
+.nexo-voice-words { width: min(100%, 640px); }
+.nexo-voice h2 { margin-bottom: 10px; font-size: clamp(2rem, 4.4vw, 3.2rem); font-weight: 350; line-height: 1.05; letter-spacing: -0.045em; }
+.nexo-voice-words p { max-width: 520px; margin-inline: auto; font-size: 15px; line-height: 1.55; }
+.nexo-voice-words .nexo-voice-line { display: grid; min-height: 3.9em; max-width: none; align-content: center; font-size: clamp(1.25rem, 2.6vw, 1.75rem); font-weight: 350; line-height: 1.3; letter-spacing: -0.025em; }
+.nexo-voice-line[data-who="heard"] { color: var(--muted-foreground); }
+.nexo-voice-words .nexo-voice-status { min-height: 32px; margin-top: 6px; color: var(--muted-foreground); font-size: 14px; }
+.nexo-voice-deed { display: inline-block; padding: 5px 14px; border-radius: 3px; outline: 1.5px dashed rgb(28 58 77 / 0.4); outline-offset: -4px; background: #e2ad55; color: #1c2f3d; animation: nexo-voice-deed 420ms cubic-bezier(0.2, 1.3, 0.4, 1); }
+@keyframes nexo-voice-deed { from { opacity: 0; transform: translateY(-12px) rotate(-5deg); } }
+.nexo-voice-controls { display: flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 14px; }
+.nexo-voice-controls button { display: grid; width: 60px; height: 60px; place-items: center; border-radius: 50%; background: var(--sky-soft); }
+.nexo-voice-controls button[aria-pressed="true"] { background: var(--navy); color: var(--ivory); }
+.nexo-voice-controls button[data-end] { background: #a8433a; color: var(--ivory); }
+.nexo-voice-controls .nexo-voice-start { display: inline-flex; width: auto; height: 54px; align-items: center; gap: 12px; padding: 0 30px; border-radius: 999px; background: var(--navy); color: var(--ivory); font-size: 16px; font-weight: 500; }
+.nexo-voice-notice { max-width: 560px; color: var(--muted-foreground); font-size: 12px; line-height: 1.55; }
+.nexo-voice-notice a { text-decoration: underline; text-underline-offset: 3px; }
+.nexo-voice-time { font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.nexo-voice[data-view="dock"] { position: fixed; inset: auto max(44px, env(safe-area-inset-right)) calc(76px + env(safe-area-inset-bottom)) auto; z-index: 45; display: grid; width: 290px; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 0 10px; margin: 0; padding: 10px 16px 12px 10px; border: 0; border-radius: 34px; background: var(--ivory); box-shadow: 0 16px 44px -16px rgb(28 58 77 / 0.55); animation: nexo-voice-dock 380ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+@keyframes nexo-voice-dock { from { opacity: 0; transform: translateY(24px) scale(0.94); } }
+.nexo-voice[data-view="dock"] .dot-sphere { width: 76px; }
+.nexo-voice[data-view="dock"] .nexo-voice-line { display: -webkit-box; min-height: 0; overflow: hidden; font-size: 13px; line-height: 1.4; letter-spacing: 0; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.nexo-voice[data-view="dock"] .nexo-voice-status { min-height: 0; margin-top: 3px; font-size: 12px; }
+.nexo-voice[data-view="dock"] .nexo-voice-deed { padding: 3px 10px; outline-offset: -3px; }
+.nexo-voice[data-view="dock"] .nexo-voice-controls { grid-column: 1 / -1; justify-content: flex-end; gap: 8px; }
+.nexo-voice[data-view="dock"] .nexo-voice-controls button { width: 44px; height: 44px; }
+.nexo-voice[data-view="dock"] .nexo-voice-controls .nexo-voice-start { width: auto; padding: 0 16px; font-size: 13px; }
+.nexo-voice[data-view="dock"] .nexo-voice-corner { position: absolute; top: -20px; right: 12px; }
+.nexo-voice[data-view="dock"] .nexo-voice-corner:has(svg.lucide-maximize-2) { display: none; }
+.nexo-voice[data-view="dock"] .nexo-voice-corner button { width: 44px; height: 44px; background: var(--ivory); }
+.nexo-voice[data-view="dock"] .nexo-voice-time { grid-column: 2 / -1; }
+
+/* On the Demo stage: Nexo on the left, words on the right, like the other activities. */
+.nexo-voice-stage { display: flex; width: 100%; flex: 1; align-items: center; justify-content: center; }
+.nexo-voice[data-view="stage"] { display: grid; width: min(100%, 980px); grid-template: "globe words" auto "globe controls" auto "globe notice" auto / minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 20px clamp(24px, 5vw, 72px); align-content: center; }
+.nexo-voice[data-view="stage"] .dot-sphere { grid-area: globe; width: min(100%, 56svh); justify-self: center; view-transition-name: nexo-voice; }
+.nexo-voice[data-view="stage"] .nexo-voice-words { grid-area: words; align-self: end; }
+.nexo-voice[data-view="stage"] .nexo-voice-words p { margin-inline: 0; }
+.nexo-voice[data-view="stage"] .nexo-voice-controls { grid-area: controls; justify-content: flex-start; }
+.nexo-voice[data-view="stage"] :is(.nexo-voice-notice, .nexo-voice-time) { grid-area: notice; align-self: start; }
+@media (max-width: 767px) {
+  .nexo-voice[data-view="stage"] { grid-template: "globe" auto "words" auto "controls" auto "notice" auto / minmax(0, 1fr); gap: 14px; text-align: center; }
+  .nexo-voice[data-view="stage"] .dot-sphere { width: min(72vw, 30svh); }
+  .nexo-voice[data-view="stage"] .nexo-voice-words { justify-self: center; }
+  .nexo-voice[data-view="stage"] .nexo-voice-words p { margin-inline: auto; }
+  .nexo-voice[data-view="stage"] .nexo-voice-controls { justify-content: center; }
+}
+
+@media (max-width: 767px) and (max-height: 700px) {
+  .demo-panel:has(> .nexo-voice-stage) { padding-block: 4px; }
+  .nexo-voice[data-view="stage"] { gap: 8px; }
+  .nexo-voice[data-view="stage"] .dot-sphere { width: 21svh; }
+  .nexo-voice[data-view="stage"] .nexo-voice-words h2 { font-size: 24px; }
+  .nexo-voice[data-view="stage"] .nexo-voice-words p { font-size: 14px; line-height: 1.4; }
+}
+
+/* Typing stays possible beside the small globe. */
+@media (min-width: 1024px) and (max-width: 1420px) { body:has(.nexo-voice[data-view="dock"]) .experience-main[data-step="video"] .mood-composer { max-width: calc(100vw - 420px); left: 32px; transform: translate(0, -100%); } }
+@media (max-width: 767px) {
+  body:has(.nexo-voice[data-view="dock"]) { padding-bottom: 170px; }
+  .nexo-voice[data-view="dock"] { width: min(400px, calc(100vw - 32px)); grid-template-columns: 64px minmax(0, 1fr) auto; }
+  .nexo-voice[data-view="dock"] .dot-sphere { width: 64px; }
+  .nexo-voice[data-view="dock"] .nexo-voice-controls { grid-column: auto; }
+  .nexo-voice-open { right: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); padding: 4px; }
+  .nexo-voice-open span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .nexo-voice[data-view="dock"] { right: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); }
+  body:has([data-landing-shell] :is(input:not([type="checkbox"]), textarea):focus) .nexo-voice-open { display: none; }
+}
+@media (max-height: 620px) { .nexo-voice[data-view="full"] .dot-sphere { width: 40svh; } }
+@media (prefers-reduced-motion: reduce) {
+  .nexo-voice, .nexo-voice[data-view], .nexo-voice-deed { animation: none; }
+  .nexo-voice-open { transition: none; }
+}
+/* In the Demo step the voice is one of the four activities, always one touch away. */
+body:has(.demo-workspace) .nexo-voice-open { display: none; }
+/* The round button must not sit on the footer links of a phone. */
+@media (max-width: 767px) { body:has(.nexo-voice-open):not(:has(.demo-workspace)) [data-landing-shell] > footer { padding-right: 92px; } }
+
+/* Writing while the call goes on: the small globe never covers the message field. */
+@media (min-width: 1101px) { body:has([data-chat-ui]) .nexo-voice[data-view="dock"] { inset: 84px max(44px, env(safe-area-inset-right)) auto auto; } }
+@media (max-width: 1100px) {
+  body:has([data-chat-ui]):has(.nexo-voice[data-view="dock"]) { padding-bottom: 0; }
+  body:has(.nexo-voice[data-view="dock"]) [data-chat-ui] { padding-bottom: 76px; }
+  body:has([data-chat-ui]) .nexo-voice[data-view="dock"] { width: auto; grid-template-columns: 52px auto; padding: 6px 10px; border-radius: 40px; }
+  body:has([data-chat-ui]) .nexo-voice[data-view="dock"] .nexo-voice-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  body:has([data-chat-ui]) .nexo-voice[data-view="dock"] .dot-sphere { width: 52px; }
+  body:has([data-chat-ui]) .nexo-voice[data-view="dock"] .nexo-voice-controls { grid-column: auto; }
+}

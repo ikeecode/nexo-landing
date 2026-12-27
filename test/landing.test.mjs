@@ -74,11 +74,12 @@ test("video accepts only safe media and known iframe providers", () => {
 test("supplied introduction videos follow the locale without requiring backend availability", () => {
   for (const locale of ["fr", "en"]) {
     const video = introductionVideo(null, locale);
-    assert.deepEqual(video, { kind: "file", url: `/media/video/nexo-video-${locale}.mp4`, origin: "" });
+    assert.deepEqual(video, { kind: "file", url: `/media/film/couverture-${locale}.mp4`, origin: "" });
     assert.deepEqual(introductionVideo("javascript:alert(1)", locale), video);
     const bytes = readFileSync(new URL(`../public${video.url}`, import.meta.url));
     assert.equal(bytes.toString("ascii", 4, 8), "ftyp");
     assert.ok(bytes.length > 1000);
+    assert.match(readFileSync(new URL(`../public${video.url.replace(".mp4", ".vtt")}`, import.meta.url), "utf8"), /^WEBVTT\n/);
   }
   assert.deepEqual(introductionVideo("https://cdn.example.com/custom.mp4", "fr"), safeVideo("https://cdn.example.com/custom.mp4"));
   assert.equal(introductionVideo("https://youtu.be/abcdefghijk", "en").kind, "youtube");

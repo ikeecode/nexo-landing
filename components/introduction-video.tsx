@@ -8,7 +8,7 @@ import type { SafeVideo } from "@/lib/landing-api";
 import { attachVideoAmbience } from "@/lib/video-ambience";
 import { startIntroductionPlayback } from "@/lib/video-playback";
 
-export function IntroductionVideo({ video, onEnded, locale }: { video: SafeVideo; onEnded: () => void; locale: "fr" | "en" }) {
+export function IntroductionVideo({ video, onEnded, locale, stay = false }: { video: SafeVideo; onEnded: () => void; /** Someone is writing beside the film: it ends in place instead of moving on. */ stay?: boolean; locale: "fr" | "en" }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const player = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -62,19 +62,23 @@ export function IntroductionVideo({ video, onEnded, locale }: { video: SafeVideo
       try { if (typeof data === "string") data = JSON.parse(data); } catch { return; }
       if (!data || typeof data !== "object" || !("event" in data)) return;
       if (data.event === "ready" || data.event === "onReady") subscribe();
-      if ((video.kind === "vimeo" && data.event === "ended") || (video.kind === "youtube" && data.event === "onStateChange" && "info" in data && data.info === 0)) setEnding(true);
+      if ((video.kind === "vimeo" && data.event === "ended") || (video.kind === "youtube" && data.event === "onStateChange" && "info" in data && data.info === 0)) setEnding(!stay);
     }
     window.addEventListener("message", receive);
     let tries = 0;
     const interval = setInterval(() => { subscribe(); if (++tries >= 15) clearInterval(interval); }, 1000);
     return () => { window.removeEventListener("message", receive); clearInterval(interval); };
-  }, [video.kind, video.origin]);
+  }, [video.kind, video.origin, stay]);
 
   return <>
     {local && ambientTarget && createPortal(<div data-video-atmosphere data-ending={ending} aria-hidden="true"><canvas ref={canvas} width={64} height={36} /><div /></div>, ambientTarget)}
     <div data-video-ui data-ending={ending} data-ready={ready || video.kind !== "file"} className="relative">
       {video.kind === "file" ? <>
-        <video ref={attachPlayer} controls playsInline preload={local ? "auto" : "metadata"} src={video.url} onLoadedData={() => setReady(true)} onPlaying={() => setBlocked(false)} onVolumeChange={event => setMuted(event.currentTarget.muted || event.currentTarget.volume === 0)} onEnded={() => setEnding(true)} onError={() => setFailed(true)} className="aspect-video w-full" aria-label={t("Vidéo de présentation Nexo", "Nexo introduction video")}><track kind="captions" /></video>
+        <video ref={attachPlayer} controls playsInline preload={local ? "auto" : "metadata"} src={video.url} onLoadedData={() => setReady(true)} onPlaying={() => setBlocked(false)} onVolumeChange={event => setMuted(event.currentTarget.muted || event.currentTarget.volume === 0)} onEnded={event => {
+          // Rests on the last picture, just before the film fades out.
+          if (stay) event.currentTarget.currentTime = Math.max(0, event.currentTarget.duration - 1);
+          else setEnding(true);
+        }} onError={() => setFailed(true)} className="aspect-video w-full" aria-label={t("Vidéo de présentation Nexo", "Nexo introduction video")}>{local && <track kind="captions" default src={video.url.replace(/\.mp4$/, ".vtt")} srcLang={locale} label={t("Français", "English")} />}</video>
         {local && !failed && !ending && <Button type="button" data-video-sound variant="secondary" className="absolute top-3 right-3 min-h-11 rounded-full bg-ivory/95 px-4 text-navy" aria-label={muted ? t("Activer le son", "Turn sound on") : t("Couper le son", "Mute sound")} onClick={() => {
           const media = player.current;
           if (!media) return;

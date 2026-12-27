@@ -40,7 +40,7 @@ export function RealtimeVoice({ locale }: { locale: Locale }) {
 
 function VoiceControls({ locale }: { locale: Locale }) {
   const t = copy[locale];
-  const { voiceNoticeTarget } = useLanding();
+  const { voiceNoticeTarget, openHelp } = useLanding();
   const consentId = useId();
   const starting = useRef(false);
   const session = useRef<RealtimeVoiceSession | null>(null);
@@ -68,7 +68,7 @@ function VoiceControls({ locale }: { locale: Locale }) {
     if (active || starting.current) return;
     session.current?.stop();
     starting.current = true;
-    const current = new RealtimeVoiceSession({ locale, consent: true, apiBase: API_BASE, onState: next => {
+    const current = new RealtimeVoiceSession({ locale, consent: true, apiBase: API_BASE, onCrisis: openHelp, onState: next => {
       if (session.current !== current) return;
       waveform.current?.setState(next);
       receivingAudio.current = next.status === "listening" || next.status === "speaking";

@@ -1,0 +1,12 @@
+/* The native bar only disappears once the dots are really there. */
+html[data-dots] { scrollbar-width: none; }
+html[data-dots]::-webkit-scrollbar { display: none; }
+.dot-scrollbar { position: fixed; z-index: 40; right: 0; top: 50%; display: flex; width: 34px; height: min(62svh, 560px); translate: 0 -50%; flex-direction: column; align-items: center; justify-content: space-between; cursor: grab; touch-action: none; user-select: none; }
+.dot-scrollbar:active { cursor: grabbing; }
+.dot-scrollbar span { width: 14px; height: 14px; margin-block: -2px; flex: none; border-radius: 50%; background: var(--foreground); opacity: 0.38; transform: scale(0.28); transition: background-color 300ms; pointer-events: none; }
+html:not([data-dots]) .dot-scrollbar { display: none; }
+@media (max-width: 767px) {
+  .dot-scrollbar { width: 20px; height: 46svh; }
+  .dot-scrollbar span { width: 10px; height: 10px; }
+}
+@media (forced-colors: active) { .dot-scrollbar span { background: CanvasText; } }
